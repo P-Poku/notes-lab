@@ -19,7 +19,10 @@ export function NotesSidebar({
   }
 
   return (
-    <nav aria-label="Notes" className="flex-1 overflow-y-auto p-2">
+    <nav
+      aria-label="Notes"
+      className="max-h-60 overflow-y-auto p-2 md:max-h-none md:flex-1"
+    >
       <ul className="space-y-1">
         {notes.map((note) => {
           const selected = note.id === selectedId;

@@ -66,14 +66,14 @@ async function NotesView({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <aside className="flex w-72 shrink-0 flex-col border-r">
+      <aside className="flex w-full flex-col border-b md:w-72 md:shrink-0 md:border-b-0 md:border-r">
         <div className="space-y-3 border-b p-4">
           <h1 className="text-lg font-semibold">Notes</h1>
           <NewNoteButton />
         </div>
         <NotesSidebar notes={notes} selectedId={noteId} />
       </aside>
-      <main className="min-w-0 flex-1 overflow-y-auto">
+      <main className="w-full min-w-0 flex-1 md:overflow-y-auto">
         {notes.length === 0 ? (
           <Message
             title="No notes yet"
@@ -92,8 +92,9 @@ export default function NotesPage({
 }: {
   searchParams: SearchParams;
 }) {
+  // Small screens: sidebar above the workspace. md and up: side by side.
   return (
-    <div className="flex h-screen">
+    <div className="flex min-h-screen flex-col md:h-screen md:flex-row">
       <Suspense
         fallback={<p className="p-6 text-sm text-muted-foreground">Loading notes...</p>}
       >
