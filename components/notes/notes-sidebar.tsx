@@ -10,13 +10,8 @@ export function NotesSidebar({
   notes: NoteListItem[];
   selectedId: number | null;
 }) {
-  if (notes.length === 0) {
-    return (
-      <p className="px-4 py-6 text-sm text-muted-foreground">
-        No notes yet. Click &quot;New note&quot; to create your first one.
-      </p>
-    );
-  }
+  // The "No notes yet" message is shown once, in the main panel.
+  if (notes.length === 0) return null;
 
   return (
     <nav
