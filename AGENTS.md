@@ -48,4 +48,5 @@ The Supabase keys live in `.env.local`. That file is never committed.
 - The proxy redirected `/notes` to the login page. The fix was one line in `lib/supabase/proxy.ts` that allows the exact path `/notes`.
 - In an earlier session (Part 3), writing a file with PowerShell `>` saved it as UTF-16. That is why the rule above says to use `Set-Content -Encoding ascii` or write files directly.
 - In an earlier session (Part 3), agent skills installed without `--agent claude-code` landed only in `.agents`, not in `.claude/skills`, so Claude Code did not find them.
+- In PowerShell 5.1, `git commit -m` breaks when the message contains double quotes: the message is split and git reads the pieces as file paths. Write the message to a temporary file and use `git commit -F <file>`.
 - To do in the authentication lesson: drop the "Anyone can read notes" policy, add per-user policies, and remove the `/notes` line from the proxy.
