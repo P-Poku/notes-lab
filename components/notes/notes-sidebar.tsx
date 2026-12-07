@@ -38,6 +38,21 @@ function buildGroups(
   return groups;
 }
 
+// Which groups start open. The selected note's group, if there is one.
+// With no note selected, open "Uncollected" (or the only group), so the
+// notes are visible on first load instead of hidden in closed groups.
+function initialExpanded(
+  groups: Group[],
+  selectedGroupKey: GroupKey | null,
+): Set<GroupKey> {
+  if (selectedGroupKey !== null) return new Set<GroupKey>([selectedGroupKey]);
+  if (groups.length === 1) return new Set<GroupKey>([groups[0].key]);
+  if (groups.some((group) => group.key === "none")) {
+    return new Set<GroupKey>(["none"]);
+  }
+  return new Set<GroupKey>();
+}
+
 export function NotesSidebar({
   collections,
   notes,
@@ -52,8 +67,8 @@ export function NotesSidebar({
   const selectedGroupKey =
     groups.find((g) => g.notes.some((n) => n.id === selectedId))?.key ?? null;
 
-  const [expanded, setExpanded] = useState<Set<GroupKey>>(
-    () => new Set(selectedGroupKey === null ? [] : [selectedGroupKey]),
+  const [expanded, setExpanded] = useState<Set<GroupKey>>(() =>
+    initialExpanded(groups, selectedGroupKey),
   );
 
   // When the selected note is in a different group (another note was opened,
