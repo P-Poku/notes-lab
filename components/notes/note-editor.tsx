@@ -7,12 +7,19 @@ import {
   updateNoteAction,
   type ActionState,
 } from "@/app/notes/actions";
+import { CollectionSelect } from "@/components/notes/collection-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { Note } from "@/lib/db";
+import type { Collection, Note } from "@/lib/db";
 
 // Render with key={note.id} so the fields reset when another note is selected.
-export function NoteEditor({ note }: { note: Note }) {
+export function NoteEditor({
+  note,
+  collections,
+}: {
+  note: Note;
+  collections: Collection[];
+}) {
   const [title, setTitle] = useState(note.title);
   const [body, setBody] = useState(note.body ?? "");
 
@@ -61,6 +68,12 @@ export function NoteEditor({ note }: { note: Note }) {
           </Button>
         </form>
       </div>
+
+      <CollectionSelect
+        noteId={note.id}
+        collectionId={note.collection_id}
+        collections={collections}
+      />
 
       <form action={saveAction} className="flex flex-1 flex-col gap-4">
         <input type="hidden" name="id" value={note.id} />
