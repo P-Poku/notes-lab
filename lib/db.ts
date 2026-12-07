@@ -193,6 +193,22 @@ export async function createCollection(name: string): Promise<number> {
   return data.id;
 }
 
+/** Renames a collection. The name must already be trimmed and validated. */
+export async function renameCollection(id: number, name: string): Promise<void> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("collections")
+    .update({ name })
+    .eq("id", id)
+    .select("id");
+
+  if (error) {
+    throw new Error(`Could not rename collection ${id}: ${error.message}`);
+  }
+  // RLS hides blocked rows instead of raising an error, so check a row changed.
+  if (data.length === 0) throw new Error(`Collection ${id} was not found.`);
+}
+
 /** All tags, sorted by name, each with the number of notes it is on. */
 export async function getTags(): Promise<TagWithCount[]> {
   const supabase = await createClient();
