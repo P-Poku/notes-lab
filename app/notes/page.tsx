@@ -35,7 +35,18 @@ async function Workspace({ noteId }: { noteId: number | null }) {
     );
   }
 
-  const note = await getNote(noteId);
+  let note;
+  try {
+    note = await getNote(noteId);
+  } catch (error) {
+    return (
+      <Message
+        title="Could not load note"
+        text={error instanceof Error ? error.message : "Unknown error."}
+      />
+    );
+  }
+
   if (!note) {
     return (
       <Message
