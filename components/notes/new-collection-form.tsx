@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { createCollectionAction } from "@/app/notes/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MAX_COLLECTION_NAME_LENGTH } from "@/lib/limits";
 
 // A "New collection" button that opens a small name form. On success the
 // action refreshes the page, so the collection appears in the sidebar at once,
@@ -66,7 +67,7 @@ export function NewCollectionForm({
         onKeyDown={(event) => {
           if (event.key === "Escape") close();
         }}
-        maxLength={100}
+        maxLength={MAX_COLLECTION_NAME_LENGTH}
         required
         autoFocus
         placeholder="e.g. Work"

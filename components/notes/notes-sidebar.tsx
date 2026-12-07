@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { NewCollectionForm } from "@/components/notes/new-collection-form";
+import { RenameCollectionForm } from "@/components/notes/rename-collection-form";
 import type { Collection, NoteListItem, Tag } from "@/lib/db";
 import { notesHref, type NotesUrlState } from "@/lib/notes-url";
 import { cn } from "@/lib/utils";
@@ -164,6 +165,9 @@ export function NotesSidebar({
     setExpanded((previous) => new Set(previous).add(key));
   }
 
+  // The collection whose name is being edited, if any. One at a time.
+  const [renamingId, setRenamingId] = useState<number | null>(null);
+
   // While searching or filtering: one flat list of matches, so no match is
   // hidden inside a closed collection.
   if (filtering) {
@@ -230,34 +234,57 @@ export function NotesSidebar({
         {groups.map((group) => {
           const open = expanded.has(group.key);
           const listId = `collection-${group.key}-notes`;
+          // "Uncollected" is not a real collection, so it cannot be renamed.
+          const collectionId = group.key === "none" ? null : group.key;
           return (
             <li key={group.key}>
-              <button
-                type="button"
-                onClick={() => toggle(group.key)}
-                aria-expanded={open}
-                aria-controls={listId}
-                className="flex w-full items-center gap-1 rounded-md px-2 py-2 text-left text-sm font-medium transition-colors hover:bg-accent"
-              >
-                <ChevronRight
-                  aria-hidden
-                  className={cn(
-                    "size-4 shrink-0 text-muted-foreground transition-transform",
-                    open && "rotate-90",
-                  )}
+              {collectionId !== null && renamingId === collectionId ? (
+                <RenameCollectionForm
+                  collection={{ id: collectionId, name: group.name }}
+                  onDone={() => setRenamingId(null)}
                 />
-                <span
-                  className={cn(
-                    "min-w-0 flex-1 truncate",
-                    group.key === "none" && "italic",
+              ) : (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => toggle(group.key)}
+                    aria-expanded={open}
+                    aria-controls={listId}
+                    className="flex min-w-0 flex-1 items-center gap-1 rounded-md px-2 py-2 text-left text-sm font-medium transition-colors hover:bg-accent"
+                  >
+                    <ChevronRight
+                      aria-hidden
+                      className={cn(
+                        "size-4 shrink-0 text-muted-foreground transition-transform",
+                        open && "rotate-90",
+                      )}
+                    />
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1 truncate",
+                        collectionId === null && "italic",
+                      )}
+                    >
+                      {group.name}
+                    </span>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {group.notes.length}
+                    </span>
+                  </button>
+                  {collectionId !== null && (
+                    // Always visible (not only on hover), so it works on touch screens.
+                    <button
+                      type="button"
+                      onClick={() => setRenamingId(collectionId)}
+                      aria-label={`Rename collection ${group.name}`}
+                      title="Rename collection"
+                      className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    >
+                      <Pencil aria-hidden className="size-3.5" />
+                    </button>
                   )}
-                >
-                  {group.name}
-                </span>
-                <span className="text-xs font-normal text-muted-foreground">
-                  {group.notes.length}
-                </span>
-              </button>
+                </div>
+              )}
 
               {open && (
                 <div id={listId} className="pl-5">

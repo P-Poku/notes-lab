@@ -15,17 +15,16 @@ import {
   createNote,
   deleteNote,
   removeTagFromNote,
+  renameCollection,
   setNoteCollection,
   updateNote,
 } from "@/lib/db";
+import { MAX_COLLECTION_NAME_LENGTH } from "@/lib/limits";
 
 export type ActionState = { error?: string };
 
 const MAX_TITLE_LENGTH = 500;
-// The database has no length limit on collection names; this keeps the
-// sidebar readable. Keep in step with maxLength in new-collection-form.tsx.
-const MAX_COLLECTION_NAME_LENGTH = 100;
-// Same idea for tag names. Keep in step with maxLength in note-tags.tsx.
+// The database has no length limit on tag names; this keeps them readable. Keep in step with maxLength in note-tags.tsx.
 const MAX_TAG_NAME_LENGTH = 50;
 
 function isValidId(id: number): boolean {
@@ -78,9 +77,10 @@ export async function updateNoteAction(
   return {};
 }
 
-export async function createCollectionAction(
+/** A trimmed collection name, or an error if it is empty or too long. */
+function validateCollectionName(
   rawName: string,
-): Promise<ActionState & { id?: number }> {
+): { name: string } | { error: string } {
   const name = String(rawName ?? "").trim();
   if (name.length === 0) return { error: "The name cannot be empty." };
   if (name.length > MAX_COLLECTION_NAME_LENGTH) {
@@ -88,6 +88,15 @@ export async function createCollectionAction(
       error: `The name can be at most ${MAX_COLLECTION_NAME_LENGTH} characters.`,
     };
   }
+  return { name };
+}
+
+export async function createCollectionAction(
+  rawName: string,
+): Promise<ActionState & { id?: number }> {
+  const checked = validateCollectionName(rawName);
+  if ("error" in checked) return { error: checked.error };
+  const { name } = checked;
 
   let id: number;
   try {
@@ -99,6 +108,26 @@ export async function createCollectionAction(
   // Re-render the page so the sidebar shows the new collection.
   refresh();
   return { id };
+}
+
+export async function renameCollectionAction(
+  id: number,
+  rawName: string,
+): Promise<ActionState> {
+  if (!isValidId(id)) return { error: "Invalid collection id." };
+  const checked = validateCollectionName(rawName);
+  if ("error" in checked) return { error: checked.error };
+
+  try {
+    await renameCollection(id, checked.name);
+  } catch (error) {
+    return { error: message(error) };
+  }
+
+  // Re-render the page so the sidebar, the editor select and the search
+  // results show the new name (and the new sort order).
+  refresh();
+  return {};
 }
 
 /** collectionId null takes the note out of its collection. */
