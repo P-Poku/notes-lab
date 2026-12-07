@@ -9,11 +9,20 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { createNote, deleteNote, updateNote } from "@/lib/db";
+import {
+  createCollection,
+  createNote,
+  deleteNote,
+  setNoteCollection,
+  updateNote,
+} from "@/lib/db";
 
 export type ActionState = { error?: string };
 
 const MAX_TITLE_LENGTH = 500;
+// The database has no length limit on collection names; this keeps the
+// sidebar readable. Keep in step with maxLength in new-collection-form.tsx.
+const MAX_COLLECTION_NAME_LENGTH = 100;
 
 function parseId(value: FormDataEntryValue | null): number | null {
   const id = Number(value);
@@ -57,6 +66,54 @@ export async function updateNoteAction(
   }
 
   // Re-render the page so the sidebar shows the new title and order.
+  refresh();
+  return {};
+}
+
+export async function createCollectionAction(
+  rawName: string,
+): Promise<ActionState & { id?: number }> {
+  const name = String(rawName ?? "").trim();
+  if (name.length === 0) return { error: "The name cannot be empty." };
+  if (name.length > MAX_COLLECTION_NAME_LENGTH) {
+    return {
+      error: `The name can be at most ${MAX_COLLECTION_NAME_LENGTH} characters.`,
+    };
+  }
+
+  let id: number;
+  try {
+    id = await createCollection(name);
+  } catch (error) {
+    return { error: message(error) };
+  }
+
+  // Re-render the page so the sidebar shows the new collection.
+  refresh();
+  return { id };
+}
+
+/** collectionId null takes the note out of its collection. */
+export async function setNoteCollectionAction(
+  noteId: number,
+  collectionId: number | null,
+): Promise<ActionState> {
+  if (!Number.isInteger(noteId) || noteId <= 0) {
+    return { error: "Invalid note id." };
+  }
+  if (
+    collectionId !== null &&
+    (!Number.isInteger(collectionId) || collectionId <= 0)
+  ) {
+    return { error: "Invalid collection id." };
+  }
+
+  try {
+    await setNoteCollection(noteId, collectionId);
+  } catch (error) {
+    return { error: message(error) };
+  }
+
   refresh();
   return {};
 }
