@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { NewNoteButton } from "@/components/notes/new-note-button";
 import { NoteEditor } from "@/components/notes/note-editor";
 import { NotesSidebar } from "@/components/notes/notes-sidebar";
-import { getNote, getNotes } from "@/lib/db";
+import { getCollections, getNote, getNotes, type Collection } from "@/lib/db";
 
 // The selected note is in the query string (/notes?note=12), not in the path,
 // because the proxy only allows the exact path /notes without login.
@@ -25,7 +25,13 @@ function Message({ title, text }: { title: string; text: string }) {
   );
 }
 
-async function Workspace({ noteId }: { noteId: number | null }) {
+async function Workspace({
+  noteId,
+  collections,
+}: {
+  noteId: number | null;
+  collections: Collection[];
+}) {
   if (noteId === null) {
     return (
       <Message
@@ -56,7 +62,7 @@ async function Workspace({ noteId }: { noteId: number | null }) {
     );
   }
 
-  return <NoteEditor key={note.id} note={note} />;
+  return <NoteEditor key={note.id} note={note} collections={collections} />;
 }
 
 // Reads the request (cookies and search params), so it renders inside Suspense.
@@ -64,8 +70,9 @@ async function NotesView({ searchParams }: { searchParams: SearchParams }) {
   const noteId = parseNoteId((await searchParams).note);
 
   let notes;
+  let collections;
   try {
-    notes = await getNotes();
+    [notes, collections] = await Promise.all([getNotes(), getCollections()]);
   } catch (error) {
     return (
       <Message
@@ -82,7 +89,11 @@ async function NotesView({ searchParams }: { searchParams: SearchParams }) {
           <h1 className="text-lg font-semibold">Notes</h1>
           <NewNoteButton />
         </div>
-        <NotesSidebar notes={notes} selectedId={noteId} />
+        <NotesSidebar
+          collections={collections}
+          notes={notes}
+          selectedId={noteId}
+        />
       </aside>
       <main className="w-full min-w-0 flex-1 md:overflow-y-auto">
         {notes.length === 0 ? (
@@ -91,7 +102,7 @@ async function NotesView({ searchParams }: { searchParams: SearchParams }) {
             text={'Click "New note" to create your first note.'}
           />
         ) : (
-          <Workspace noteId={noteId} />
+          <Workspace noteId={noteId} collections={collections} />
         )}
       </main>
     </>
