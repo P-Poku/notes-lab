@@ -13,8 +13,8 @@ That session had not written the code. It read `CLAUDE.md`, got the diff with
 time a supabase-js feature is used, the agent must search the official
 Supabase docs, paste the example from the docs as it is, put the source URL
 on the first line, and save the reference in `docs/`. The agent that wrote PR
-#1 used `insert`, `update`, `delete`, `eq`, `single` and `maybeSingle` for
-the first time and saved no reference for any of them. Only
+#1 used `insert`, `update`, `delete`, `eq`, `order`, `single` and
+`maybeSingle` for the first time and saved no reference for any of them. Only
 `docs/supabase-js-select.md`, from an earlier lesson, existed.
 
 The code itself followed the other rules: all data access goes through
@@ -44,11 +44,10 @@ easiest ones for the agent to skip.
 ### Fixed in this PR
 
 - **Medium 1:** added `docs/supabase-js-insert.md`, `-update.md`,
-  `-delete.md`, `-eq.md`, `-single.md` and `-maybesingle.md`. Each one was
-  fetched from its official page under
+  `-delete.md`, `-eq.md`, `-order.md`, `-single.md` and `-maybesingle.md`.
+  Each one was fetched from its official page under
   `https://supabase.com/docs/reference/javascript/` and starts with a
-  `Source: <url>` line. The review also listed `.order()`, but it was not
-  part of this fix and still has no reference file.
+  `Source: <url>` line.
 - **Medium 2:** `Workspace` in `app/notes/page.tsx` now catches errors from
   `getNote()` and shows a "Could not load note" message, the same way the
   list load does.
