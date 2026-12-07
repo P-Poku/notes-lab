@@ -2,17 +2,23 @@ import { Suspense } from "react";
 
 import { NewNoteButton } from "@/components/notes/new-note-button";
 import { NoteEditor } from "@/components/notes/note-editor";
+import { NotesSearch } from "@/components/notes/notes-search";
 import { NotesSidebar } from "@/components/notes/notes-sidebar";
-import { getCollections, getNote, getNotes, type Collection } from "@/lib/db";
+import { TagFilter } from "@/components/notes/tag-filter";
+import {
+  getCollections,
+  getNote,
+  getNotes,
+  getTags,
+  type Collection,
+  type Tag,
+} from "@/lib/db";
+import { parseNotesUrl } from "@/lib/notes-url";
 
-// The selected note is in the query string (/notes?note=12), not in the path,
-// because the proxy only allows the exact path /notes without login.
+// The selected note, search text and tag filter are in the query string
+// (/notes?note=12&q=milk&tags=3,7), not in the path, because the proxy only
+// allows the exact path /notes without login. See lib/notes-url.ts.
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
-
-function parseNoteId(value: string | string[] | undefined): number | null {
-  const id = Number(Array.isArray(value) ? value[0] : value);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : "Unknown error.";
@@ -32,9 +38,11 @@ function Message({ title, text }: { title: string; text: string }) {
 async function Workspace({
   noteId,
   collections,
+  allTags,
 }: {
   noteId: number | null;
   collections: Collection[];
+  allTags: Tag[];
 }) {
   if (noteId === null) {
     return (
@@ -66,63 +74,96 @@ async function Workspace({
     );
   }
 
-  return <NoteEditor key={note.id} note={note} collections={collections} />;
+  return (
+    <NoteEditor
+      key={note.id}
+      note={note}
+      collections={collections}
+      allTags={allTags}
+    />
+  );
 }
 
 // Reads the request (cookies and search params), so it renders inside Suspense.
 async function NotesView({ searchParams }: { searchParams: SearchParams }) {
-  const noteId = parseNoteId((await searchParams).note);
+  const params = await searchParams;
+  const urlState = parseNotesUrl((key) => {
+    const value = params[key];
+    return Array.isArray(value) ? value[0] : value;
+  });
 
-  // Load both at once, but handle failures separately: the notes are
-  // required, the collections are not. If only the collections fail, the
-  // notes still show (all under "Uncollected") with a short warning.
-  const [notesResult, collectionsResult] = await Promise.allSettled([
-    getNotes(),
+  // Collections and tags are optional: if one fails, the notes still show
+  // with a short warning. Tags load first, so tag ids in the URL that no
+  // longer exist (a deleted tag) can be dropped from the filter.
+  const [collectionsResult, tagsResult] = await Promise.allSettled([
     getCollections(),
+    getTags(),
   ]);
-
-  if (notesResult.status === "rejected") {
-    return (
-      <Message
-        title="Could not load notes"
-        text={errorText(notesResult.reason)}
-      />
-    );
-  }
-  const notes = notesResult.value;
   const collections =
     collectionsResult.status === "fulfilled" ? collectionsResult.value : [];
-  const collectionsError =
-    collectionsResult.status === "rejected"
-      ? errorText(collectionsResult.reason)
-      : null;
+  const tags = tagsResult.status === "fulfilled" ? tagsResult.value : [];
+  const warnings = [
+    collectionsResult.status === "rejected" &&
+      `Could not load collections: ${errorText(collectionsResult.reason)}`,
+    tagsResult.status === "rejected" &&
+      `Could not load tags, so the tag filter is off: ${errorText(tagsResult.reason)}`,
+  ].filter((warning): warning is string => Boolean(warning));
 
+  const selectedTags = tags.filter((tag) => urlState.tagIds.includes(tag.id));
+  const filter = { ...urlState, tagIds: selectedTags.map((tag) => tag.id) };
+  const filtering = filter.query !== "" || filter.tagIds.length > 0;
+
+  let notes;
+  try {
+    notes = await getNotes({ query: filter.query, tagIds: filter.tagIds });
+  } catch (error) {
+    return (
+      <main className="md:col-span-2 md:row-span-2">
+        <Message title="Could not load notes" text={errorText(error)} />
+      </main>
+    );
+  }
+
+  // Grid areas. Small screens, top to bottom: search, sidebar, workspace.
+  // md and up: the sidebar fills the left column; the search sits at the top
+  // of the workspace on the right.
   return (
     <>
-      <aside className="flex w-full flex-col border-b md:w-72 md:shrink-0 md:border-b-0 md:border-r">
+      <div className="border-b p-4 md:col-start-2 md:row-start-1">
+        <NotesSearch />
+      </div>
+      <aside className="flex min-h-0 flex-col border-b md:col-start-1 md:row-span-2 md:row-start-1 md:border-b-0 md:border-r">
         <div className="space-y-3 border-b p-4">
           <h1 className="text-lg font-semibold">Notes</h1>
           <NewNoteButton />
         </div>
-        {collectionsError && (
-          <p role="alert" className="border-b p-4 text-xs text-destructive">
-            Could not load collections: {collectionsError}
+        {warnings.map((warning) => (
+          <p key={warning} role="alert" className="border-b p-4 text-xs text-destructive">
+            {warning}
           </p>
+        ))}
+        {tagsResult.status === "fulfilled" && (
+          <TagFilter tags={tags} selectedTagIds={filter.tagIds} />
         )}
         <NotesSidebar
           collections={collections}
           notes={notes}
-          selectedId={noteId}
+          urlState={filter}
+          selectedTags={selectedTags}
         />
       </aside>
-      <main className="w-full min-w-0 flex-1 md:overflow-y-auto">
-        {notes.length === 0 ? (
+      <main className="min-w-0 md:col-start-2 md:row-start-2 md:overflow-y-auto">
+        {!filtering && notes.length === 0 ? (
           <Message
             title="No notes yet"
             text={'Click "New note" to create your first note.'}
           />
         ) : (
-          <Workspace noteId={noteId} collections={collections} />
+          <Workspace
+            noteId={filter.noteId}
+            collections={collections}
+            allTags={tags}
+          />
         )}
       </main>
     </>
@@ -134,9 +175,8 @@ export default function NotesPage({
 }: {
   searchParams: SearchParams;
 }) {
-  // Small screens: sidebar above the workspace. md and up: side by side.
   return (
-    <div className="flex min-h-screen flex-col md:h-screen md:flex-row">
+    <div className="grid min-h-screen grid-cols-1 content-start md:h-screen md:grid-cols-[18rem_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)] md:content-stretch">
       <Suspense
         fallback={<p className="p-6 text-sm text-muted-foreground">Loading notes...</p>}
       >

@@ -5,8 +5,68 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { NewCollectionForm } from "@/components/notes/new-collection-form";
-import type { Collection, NoteListItem } from "@/lib/db";
+import type { Collection, NoteListItem, Tag } from "@/lib/db";
+import { notesHref, type NotesUrlState } from "@/lib/notes-url";
 import { cn } from "@/lib/utils";
+
+function NoteCard({
+  note,
+  href,
+  selected,
+  collectionName,
+}: {
+  note: NoteListItem;
+  href: string;
+  selected: boolean;
+  /** Shown in search results, where notes are not grouped by collection. */
+  collectionName?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={selected ? "page" : undefined}
+      className={cn(
+        "block rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent",
+        selected && "bg-accent",
+      )}
+    >
+      <span className={cn("block truncate", selected && "font-medium")}>
+        {note.title}
+      </span>
+      {collectionName && (
+        <span className="block truncate text-xs text-muted-foreground">
+          {collectionName}
+        </span>
+      )}
+      {note.tags.length > 0 && (
+        <span className="mt-1 flex flex-wrap gap-1">
+          {note.tags.map((tag) => (
+            <span
+              key={tag.id}
+              className="max-w-full truncate rounded-full bg-secondary px-2 py-px text-[11px] leading-4 text-secondary-foreground"
+            >
+              {tag.name}
+            </span>
+          ))}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+function quoteList(names: string[]): string {
+  return names.map((name) => `"${name}"`).join(", ");
+}
+
+/** The message for a search or tag filter that finds nothing. */
+function noMatchesText(query: string, tagNames: string[]): string {
+  if (query && tagNames.length > 0) {
+    return `No notes match "${query}" and have all of these tags: ${quoteList(tagNames)}.`;
+  }
+  if (query) return `No notes match "${query}".`;
+  if (tagNames.length === 1) return `No notes have the tag ${quoteList(tagNames)}.`;
+  return `No notes have all of these tags: ${quoteList(tagNames)}.`;
+}
 
 // Group keys: a collection id, or "none" for notes without a collection.
 type GroupKey = number | "none";
@@ -56,12 +116,21 @@ function initialExpanded(
 export function NotesSidebar({
   collections,
   notes,
-  selectedId,
+  urlState,
+  selectedTags,
 }: {
   collections: Collection[];
+  /** The notes to list: all notes, or only the matches when filtering. */
   notes: NoteListItem[];
-  selectedId: number | null;
+  urlState: NotesUrlState;
+  /** The tags in the active filter, for the "no matches" message. */
+  selectedTags: Tag[];
 }) {
+  const selectedId = urlState.noteId;
+  const filtering = urlState.query !== "" || selectedTags.length > 0;
+  // Note links keep the search and the tag filter.
+  const hrefFor = (noteId: number) => notesHref({ ...urlState, noteId });
+
   const groups = buildGroups(collections, notes);
 
   const selectedGroupKey =
@@ -93,6 +162,60 @@ export function NotesSidebar({
 
   function expand(key: GroupKey) {
     setExpanded((previous) => new Set(previous).add(key));
+  }
+
+  // While searching or filtering: one flat list of matches, so no match is
+  // hidden inside a closed collection.
+  if (filtering) {
+    const collectionNames = new Map(collections.map((c) => [c.id, c.name]));
+    const clearHref = notesHref({ noteId: selectedId, query: "", tagIds: [] });
+    return (
+      <nav
+        aria-label="Matching notes"
+        className="max-h-72 overflow-y-auto p-2 md:max-h-none md:flex-1"
+      >
+        <p
+          className="px-3 py-2 text-xs text-muted-foreground"
+          aria-live="polite"
+        >
+          {notes.length === 1 ? "1 matching note" : `${notes.length} matching notes`}
+        </p>
+        {notes.length === 0 ? (
+          <div className="px-3 py-2 text-sm">
+            <p className="font-medium">No results</p>
+            <p className="mt-1 text-muted-foreground">
+              {noMatchesText(
+                urlState.query,
+                selectedTags.map((tag) => tag.name),
+              )}
+            </p>
+            <Link
+              href={clearHref}
+              className="mt-2 inline-block text-xs underline underline-offset-2 hover:text-foreground"
+            >
+              Clear search and tag filter
+            </Link>
+          </div>
+        ) : (
+          <ul className="space-y-1">
+            {notes.map((note) => (
+              <li key={note.id}>
+                <NoteCard
+                  note={note}
+                  href={hrefFor(note.id)}
+                  selected={note.id === selectedId}
+                  collectionName={
+                    note.collection_id === null
+                      ? undefined
+                      : collectionNames.get(note.collection_id)
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </nav>
+    );
   }
 
   return (
@@ -145,23 +268,15 @@ export function NotesSidebar({
                     </p>
                   ) : (
                     <ul className="space-y-1">
-                      {group.notes.map((note) => {
-                        const selected = note.id === selectedId;
-                        return (
-                          <li key={note.id}>
-                            <Link
-                              href={`/notes?note=${note.id}`}
-                              aria-current={selected ? "page" : undefined}
-                              className={cn(
-                                "block truncate rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent",
-                                selected && "bg-accent font-medium",
-                              )}
-                            >
-                              {note.title}
-                            </Link>
-                          </li>
-                        );
-                      })}
+                      {group.notes.map((note) => (
+                        <li key={note.id}>
+                          <NoteCard
+                            note={note}
+                            href={hrefFor(note.id)}
+                            selected={note.id === selectedId}
+                          />
+                        </li>
+                      ))}
                     </ul>
                   )}
                 </div>
