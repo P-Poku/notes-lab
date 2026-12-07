@@ -14,7 +14,114 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      collections: {
+        Row: {
+          created_at: string
+          id: number
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: number
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      note_tags: {
+        Row: {
+          created_at: string
+          note_id: number
+          tag_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          note_id: number
+          tag_id: number
+        }
+        Update: {
+          created_at?: string
+          note_id?: number
+          tag_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_tags_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: false
+            referencedRelation: "notes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "note_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notes: {
+        Row: {
+          body: string | null
+          collection_id: number | null
+          created_at: string
+          id: number
+          title: string
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          collection_id?: number | null
+          created_at?: string
+          id?: number
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          body?: string | null
+          collection_id?: number | null
+          created_at?: string
+          id?: number
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notes_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "collections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tags: {
+        Row: {
+          created_at: string
+          id: number
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: number
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
