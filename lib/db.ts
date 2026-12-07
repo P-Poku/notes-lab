@@ -7,39 +7,116 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/lib/supabase/database.types";
 
-export type Note = Tables<"notes">;
+export type Tag = Pick<Tables<"tags">, "id" | "name">;
+/** A tag with the number of notes it is on. */
+export type TagWithCount = Tag & { noteCount: number };
+export type Note = Tables<"notes"> & { tags: Tag[] };
 export type NoteListItem = Pick<
   Note,
-  "id" | "title" | "updated_at" | "collection_id"
+  "id" | "title" | "updated_at" | "collection_id" | "tags"
 >;
 export type Collection = Pick<Tables<"collections">, "id" | "name">;
 
+/** Narrows the note list. Both parts are optional and combine with AND. */
+export type NoteFilter = {
+  /** Text to find in the title or the body, ignoring case. */
+  query?: string;
+  /** The note must have every one of these tags (not just any of them). */
+  tagIds?: number[];
+};
+
 export const NEW_NOTE_TITLE = "Untitled note";
 
-/** All notes for the sidebar, most recently updated first. */
-export async function getNotes(): Promise<NoteListItem[]> {
+// Postgres error codes: https://www.postgresql.org/docs/current/errcodes-appendix.html
+const UNIQUE_VIOLATION = "23505";
+const FOREIGN_KEY_VIOLATION = "23503";
+
+function byName(a: Tag, b: Tag): number {
+  return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+}
+
+/** Escapes LIKE wildcards (%, _) and the escape character itself. */
+function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+/**
+ * An ilike value for .or() that matches text anywhere in a column.
+ * The value goes in double quotes, so commas, dots and parentheses in the
+ * search text are not read as filter syntax; \ and " are escaped inside.
+ * Note: PostgREST treats * as a wildcard too, so a typed * matches anything.
+ */
+function containsPattern(text: string): string {
+  const pattern = `%${escapeLike(text)}%`;
+  return `"${pattern.replace(/[\\"]/g, (char) => `\\${char}`)}"`;
+}
+
+/** Ids of the notes that have every one of the given tags. */
+async function noteIdsWithAllTags(tagIds: number[]): Promise<number[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
+    .from("note_tags")
+    .select("note_id")
+    .in("tag_id", tagIds);
+
+  if (error) throw new Error(`Could not filter by tags: ${error.message}`);
+
+  // Each (note, tag) pair appears once, so a note that has all the tags
+  // appears exactly tagIds.length times.
+  const counts = new Map<number, number>();
+  for (const row of data) {
+    counts.set(row.note_id, (counts.get(row.note_id) ?? 0) + 1);
+  }
+  return [...counts]
+    .filter(([, count]) => count === tagIds.length)
+    .map(([noteId]) => noteId);
+}
+
+/**
+ * Notes for the sidebar, most recently updated first, each with its tags.
+ * With a filter, only the notes that match it.
+ */
+export async function getNotes(filter: NoteFilter = {}): Promise<NoteListItem[]> {
+  const supabase = await createClient();
+  const query = filter.query?.trim() ?? "";
+  const tagIds = [...new Set(filter.tagIds ?? [])];
+
+  // tags(...) is read through the note_tags join table.
+  let request = supabase
     .from("notes")
-    .select("id, title, updated_at, collection_id")
+    .select("id, title, updated_at, collection_id, tags(id, name)");
+
+  if (tagIds.length > 0) {
+    const noteIds = await noteIdsWithAllTags(tagIds);
+    if (noteIds.length === 0) return [];
+    request = request.in("id", noteIds);
+  }
+
+  if (query.length > 0) {
+    const pattern = containsPattern(query);
+    request = request.or(`title.ilike.${pattern},body.ilike.${pattern}`);
+  }
+
+  const { data, error } = await request
     .order("updated_at", { ascending: false, nullsFirst: false })
     .order("id", { ascending: false });
 
   if (error) throw new Error(`Could not load notes: ${error.message}`);
-  return data;
+  return data.map((note) => ({ ...note, tags: [...note.tags].sort(byName) }));
 }
 
-/** One note, or null if it does not exist. */
+/** One note with its tags, or null if it does not exist. */
 export async function getNote(id: number): Promise<Note | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("notes")
-    .select("*")
+    .select("*, tags(id, name)")
     .eq("id", id)
     .maybeSingle();
 
   if (error) throw new Error(`Could not load note ${id}: ${error.message}`);
-  return data;
+  if (!data) return null;
+  return { ...data, tags: [...data.tags].sort(byName) };
 }
 
 /** Creates an "Untitled note" and returns its id. */
@@ -114,6 +191,102 @@ export async function createCollection(name: string): Promise<number> {
 
   if (error) throw new Error(`Could not create collection: ${error.message}`);
   return data.id;
+}
+
+/** All tags, sorted by name, each with the number of notes it is on. */
+export async function getTags(): Promise<TagWithCount[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tags")
+    .select("id, name, note_tags(count)");
+
+  if (error) throw new Error(`Could not load tags: ${error.message}`);
+  return data
+    .map((tag) => ({
+      id: tag.id,
+      name: tag.name,
+      noteCount: tag.note_tags[0]?.count ?? 0,
+    }))
+    .sort(byName);
+}
+
+/**
+ * The tag with this name, ignoring case, or a new tag if there is none.
+ * The name must already be trimmed and validated.
+ */
+async function findOrCreateTag(name: string): Promise<Tag> {
+  const supabase = await createClient();
+  const wanted = name.toLowerCase();
+
+  // ilike without wildcards compares ignoring case. PostgREST also treats *
+  // as a wildcard, so compare the names exactly here as well.
+  const { data: matches, error: findError } = await supabase
+    .from("tags")
+    .select("id, name")
+    .ilike("name", escapeLike(name))
+    .order("id", { ascending: true });
+
+  if (findError) throw new Error(`Could not look up tag: ${findError.message}`);
+  const existing = matches.find((tag) => tag.name.toLowerCase() === wanted);
+  if (existing) return existing;
+
+  const { data, error } = await supabase
+    .from("tags")
+    .insert({ name })
+    .select("id, name")
+    .single();
+
+  if (!error) return data;
+
+  // Someone created the same name in the meantime: use that tag.
+  if (error.code === UNIQUE_VIOLATION) {
+    const { data: created, error: retryError } = await supabase
+      .from("tags")
+      .select("id, name")
+      .eq("name", name)
+      .single();
+    if (!retryError) return created;
+  }
+  throw new Error(`Could not create tag: ${error.message}`);
+}
+
+/**
+ * Adds a tag to a note by name. Creates the tag if no tag has this name
+ * (ignoring case). Adding a tag the note already has does nothing.
+ */
+export async function addTagToNote(noteId: number, name: string): Promise<Tag> {
+  const tag = await findOrCreateTag(name);
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("note_tags")
+    .insert({ note_id: noteId, tag_id: tag.id });
+
+  if (error?.code === FOREIGN_KEY_VIOLATION) {
+    throw new Error(`Note ${noteId} was not found.`);
+  }
+  if (error && error.code !== UNIQUE_VIOLATION) {
+    throw new Error(`Could not add tag: ${error.message}`);
+  }
+  return tag;
+}
+
+/**
+ * Removes a tag from a note. The tag itself is kept (it stays available as a
+ * suggestion). Removing a tag the note does not have does nothing.
+ */
+export async function removeTagFromNote(
+  noteId: number,
+  tagId: number,
+): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("note_tags")
+    .delete()
+    .eq("note_id", noteId)
+    .eq("tag_id", tagId);
+
+  if (error) throw new Error(`Could not remove tag: ${error.message}`);
 }
 
 export async function deleteNote(id: number): Promise<void> {

@@ -10,9 +10,11 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
+  addTagToNote,
   createCollection,
   createNote,
   deleteNote,
+  removeTagFromNote,
   setNoteCollection,
   updateNote,
 } from "@/lib/db";
@@ -23,6 +25,12 @@ const MAX_TITLE_LENGTH = 500;
 // The database has no length limit on collection names; this keeps the
 // sidebar readable. Keep in step with maxLength in new-collection-form.tsx.
 const MAX_COLLECTION_NAME_LENGTH = 100;
+// Same idea for tag names. Keep in step with maxLength in note-tags.tsx.
+const MAX_TAG_NAME_LENGTH = 50;
+
+function isValidId(id: number): boolean {
+  return Number.isInteger(id) && id > 0;
+}
 
 function parseId(value: FormDataEntryValue | null): number | null {
   const id = Number(value);
@@ -110,6 +118,49 @@ export async function setNoteCollectionAction(
 
   try {
     await setNoteCollection(noteId, collectionId);
+  } catch (error) {
+    return { error: message(error) };
+  }
+
+  refresh();
+  return {};
+}
+
+/** Adds a tag by name; creates the tag if it does not exist yet. */
+export async function addTagAction(
+  noteId: number,
+  rawName: string,
+): Promise<ActionState> {
+  if (!isValidId(noteId)) return { error: "Invalid note id." };
+
+  // Trim and collapse inner whitespace, so "my  tag " and "my tag" are one tag.
+  const name = String(rawName ?? "").trim().replace(/\s+/g, " ");
+  if (name.length === 0) return { error: "The tag name cannot be empty." };
+  if (name.length > MAX_TAG_NAME_LENGTH) {
+    return {
+      error: `A tag name can be at most ${MAX_TAG_NAME_LENGTH} characters.`,
+    };
+  }
+
+  try {
+    await addTagToNote(noteId, name);
+  } catch (error) {
+    return { error: message(error) };
+  }
+
+  refresh();
+  return {};
+}
+
+export async function removeTagAction(
+  noteId: number,
+  tagId: number,
+): Promise<ActionState> {
+  if (!isValidId(noteId)) return { error: "Invalid note id." };
+  if (!isValidId(tagId)) return { error: "Invalid tag id." };
+
+  try {
+    await removeTagFromNote(noteId, tagId);
   } catch (error) {
     return { error: message(error) };
   }
