@@ -1,42 +1,104 @@
 import { Suspense } from "react";
 
-import { createClient } from "@/lib/supabase/server";
+import { NewNoteButton } from "@/components/notes/new-note-button";
+import { NoteEditor } from "@/components/notes/note-editor";
+import { NotesSidebar } from "@/components/notes/notes-sidebar";
+import { getNote, getNotes } from "@/lib/db";
 
-async function NotesList() {
-  const supabase = await createClient();
-  const { data: notes, error } = await supabase
-    .from("notes")
-    .select("id, title, body")
-    .order("created_at", { ascending: true });
+// The selected note is in the query string (/notes?note=12), not in the path,
+// because the proxy only allows the exact path /notes without login.
+type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
-  if (error) {
-    return <p>Could not load notes: {error.message}</p>;
-  }
+function parseNoteId(value: string | string[] | undefined): number | null {
+  const id = Number(Array.isArray(value) ? value[0] : value);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
 
-  if (!notes || notes.length === 0) {
-    return <p>No notes found.</p>;
-  }
-
+function Message({ title, text }: { title: string; text: string }) {
   return (
-    <ul>
-      {notes.map((note) => (
-        <li key={note.id}>
-          <h2>{note.title}</h2>
-          {note.body && <p>{note.body}</p>}
-        </li>
-      ))}
-    </ul>
+    <div className="flex h-full items-center justify-center p-6">
+      <div className="max-w-sm text-center">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+      </div>
+    </div>
   );
 }
 
-export default function NotesPage() {
+async function Workspace({ noteId }: { noteId: number | null }) {
+  if (noteId === null) {
+    return (
+      <Message
+        title="No note selected"
+        text={'Choose a note on the left, or click "New note" to start one.'}
+      />
+    );
+  }
+
+  const note = await getNote(noteId);
+  if (!note) {
+    return (
+      <Message
+        title="Note not found"
+        text="This note does not exist. It may have been deleted."
+      />
+    );
+  }
+
+  return <NoteEditor key={note.id} note={note} />;
+}
+
+// Reads the request (cookies and search params), so it renders inside Suspense.
+async function NotesView({ searchParams }: { searchParams: SearchParams }) {
+  const noteId = parseNoteId((await searchParams).note);
+
+  let notes;
+  try {
+    notes = await getNotes();
+  } catch (error) {
+    return (
+      <Message
+        title="Could not load notes"
+        text={error instanceof Error ? error.message : "Unknown error."}
+      />
+    );
+  }
+
   return (
-    <main>
-      <h1>Notes</h1>
-      {/* The Supabase client reads cookies, so the list renders at request time. */}
-      <Suspense fallback={<p>Loading notes...</p>}>
-        <NotesList />
+    <>
+      <aside className="flex w-72 shrink-0 flex-col border-r">
+        <div className="space-y-3 border-b p-4">
+          <h1 className="text-lg font-semibold">Notes</h1>
+          <NewNoteButton />
+        </div>
+        <NotesSidebar notes={notes} selectedId={noteId} />
+      </aside>
+      <main className="min-w-0 flex-1 overflow-y-auto">
+        {notes.length === 0 ? (
+          <Message
+            title="No notes yet"
+            text={'Click "New note" to create your first note.'}
+          />
+        ) : (
+          <Workspace noteId={noteId} />
+        )}
+      </main>
+    </>
+  );
+}
+
+export default function NotesPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  return (
+    <div className="flex h-screen">
+      <Suspense
+        fallback={<p className="p-6 text-sm text-muted-foreground">Loading notes...</p>}
+      >
+        <NotesView searchParams={searchParams} />
       </Suspense>
-    </main>
+    </div>
   );
 }
