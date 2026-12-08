@@ -28,15 +28,22 @@
 
 There are four tables in the `public` schema:
 
-- `collections`: a named group of notes. Columns: `id`, `created_at`, `name`.
+- `collections`: a named group of notes. Columns: `id`, `created_at`, `name`,
+  `user_id`.
 - `notes`: a single note. Columns: `id`, `title` (required, 1 to 500
   characters), `body` (optional), `created_at`, `updated_at`, `collection_id`
-  (optional).
-- `tags`: a label for notes. Columns: `id`, `created_at`, `name` (unique).
+  (optional), `user_id`.
+- `tags`: a label for notes. Columns: `id`, `created_at`, `name` (unique per
+  user), `user_id`.
 - `note_tags`: links notes and tags. Columns: `note_id`, `tag_id`,
   `created_at`. Each pair of note and tag appears only once.
 
 How they relate:
+
+- Every collection, note and tag belongs to one user (`user_id`, which
+  references `auth.users`). `user_id` defaults to `auth.uid()`, so the app
+  does not send it. Deleting a user deletes their rows. A `note_tags` row
+  belongs to the owner of its note.
 
 - A note can belong to one collection, or to none.
 - A collection can hold many notes. Deleting a collection keeps its notes and
