@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { LogoutButton } from "@/components/logout-button";
 import { NewNoteButton } from "@/components/notes/new-note-button";
 import { NoteEditor } from "@/components/notes/note-editor";
 import { NotesSearch } from "@/components/notes/notes-search";
@@ -13,11 +14,15 @@ import {
   type Collection,
   type Tag,
 } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
 import { parseNotesUrl } from "@/lib/notes-url";
 
+// Signed-in only. The proxy sends visitors without a session to the sign-in
+// page, and NotesView checks the session again with the Supabase Auth server
+// before it loads any data.
+//
 // The selected note, search text and tag filter are in the query string
-// (/notes?note=12&q=milk&tags=3,7), not in the path, because the proxy only
-// allows the exact path /notes without login. See lib/notes-url.ts.
+// (/notes?note=12&q=milk&tags=3,7). See lib/notes-url.ts.
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 function errorText(error: unknown): string {
@@ -86,6 +91,10 @@ async function Workspace({
 
 // Reads the request (cookies and search params), so it renders inside Suspense.
 async function NotesView({ searchParams }: { searchParams: SearchParams }) {
+  // First, before any data loads: redirects to the sign-in page if the
+  // session is missing or the Auth server rejects it.
+  const user = await requireUser();
+
   const params = await searchParams;
   const urlState = parseNotesUrl((key) => {
     const value = params[key];
@@ -134,7 +143,15 @@ async function NotesView({ searchParams }: { searchParams: SearchParams }) {
       </div>
       <aside className="flex min-h-0 flex-col border-b md:col-start-1 md:row-span-2 md:row-start-1 md:border-b-0 md:border-r">
         <div className="space-y-3 border-b p-4">
-          <h1 className="text-lg font-semibold">Notes</h1>
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-lg font-semibold">Notes</h1>
+            <LogoutButton />
+          </div>
+          {user.email && (
+            <p className="truncate text-xs text-muted-foreground" title={user.email}>
+              Signed in as {user.email}
+            </p>
+          )}
           <NewNoteButton />
         </div>
         {warnings.map((warning) => (

@@ -2,8 +2,8 @@
 //   note  the selected note id          /notes?note=12
 //   q     the search text               /notes?q=milk
 //   tags  selected tag ids, comma list  /notes?tags=3,7
-// Everything stays on the exact path /notes, which the proxy allows without
-// login. Safe to use in server and browser code (no database access).
+// Everything stays on the path /notes. Safe to use in server and browser code
+// (no database access).
 
 export type NotesUrlState = {
   noteId: number | null;
