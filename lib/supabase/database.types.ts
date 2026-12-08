@@ -19,17 +19,20 @@ export type Database = {
           created_at: string
           id: number
           name: string
+          user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
           name: string
+          user_id?: string
         }
         Update: {
           created_at?: string
           id?: number
           name?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -75,6 +78,7 @@ export type Database = {
           id: number
           title: string
           updated_at: string | null
+          user_id: string
         }
         ComputedFields: never
         Insert: {
@@ -84,6 +88,7 @@ export type Database = {
           id?: number
           title: string
           updated_at?: string | null
+          user_id?: string
         }
         Update: {
           body?: string | null
@@ -92,6 +97,7 @@ export type Database = {
           id?: number
           title?: string
           updated_at?: string | null
+          user_id?: string
         }
         Relationships: [
           {
@@ -108,17 +114,20 @@ export type Database = {
           created_at: string
           id: number
           name: string
+          user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
           name: string
+          user_id?: string
         }
         Update: {
           created_at?: string
           id?: number
           name?: string
+          user_id?: string
         }
         Relationships: []
       }

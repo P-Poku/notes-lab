@@ -20,12 +20,12 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## What the app does
 
-notes-lab is a Next.js app that reads notes from a Supabase database and lists them on the `/notes` page.
+notes-lab is a Next.js app where each signed-in user keeps their own notes, collections and tags in a Supabase database, on the `/notes` page.
 
 ## How to run it
 
 1. Run `npm run dev`.
-2. Open http://localhost:3000/notes.
+2. Open http://localhost:3000/notes. Without a session you are sent to `/auth/login`; sign up at `/auth/sign-up` first.
 
 The Supabase keys live in `.env.local`. That file is never committed.
 
@@ -38,15 +38,17 @@ The Supabase keys live in `.env.local`. That file is never committed.
 - Never use the secret (service role) key in browser code. Only the publishable key goes in `NEXT_PUBLIC_` variables.
 - On Windows PowerShell, do not use `>` to write files, because it saves them as UTF-16. Use `Set-Content -Encoding ascii`, or write the file directly.
 - Install agent skills with `--agent claude-code` so they land in `.claude/skills`.
-- The template's proxy (`lib/supabase/proxy.ts`) sends visitors who are not logged in to `/auth/login`. `/notes` is temporarily allowed without login until the authentication lesson.
+- The template's proxy (`lib/supabase/proxy.ts`) sends visitors who are not logged in to `/auth/login`. Only `/` and the `/auth` pages are open without login. Do not add exceptions for signed-in-only pages.
+- Signed-in-only pages and their Server Actions call `requireUser()` from `lib/auth.ts` before touching data. It checks the session with the Supabase Auth server (`getUser()`).
+- New tables that hold user data need a `user_id` column (default `auth.uid()`), RLS policies for the `authenticated` role that compare `(select auth.uid())` with `user_id`, and explicit grants to `authenticated` (new tables are not exposed to the Data API automatically). No grants to `anon`.
 
 ## Decisions and lessons so far
 
-- The `notes` table has no `user_id` column yet, on purpose. Per-user rules come in the authentication lesson.
+- Authentication lesson: migration `20261208002737_add_user_ownership_and_rls.sql` added `user_id` to `collections`, `notes` and `tags`, deleted the ownerless sample rows, made tag names unique per user, dropped the "TEMP no-auth" policies and "Anyone can read notes", revoked the anon grants, and added owner-only policies. `note_tags` rows are owned through their note.
 - `npx supabase db push` without `--remote` tried to reach a local database and failed. The online project needs `--remote`.
-- The `/notes` page showed no rows at first because RLS was on with no policies. The fix was a read-only policy, "Anyone can read notes", added in a migration. We did not disable RLS or use the secret key.
-- The proxy redirected `/notes` to the login page. The fix was one line in `lib/supabase/proxy.ts` that allows the exact path `/notes`.
+- The `/notes` page showed no rows at first because RLS was on with no policies. The fix then was a temporary read-only policy, "Anyone can read notes" (now replaced by per-user policies). We did not disable RLS or use the secret key.
+- Before the authentication lesson, the proxy allowed the exact path `/notes` without login. That exception is now removed.
 - In an earlier session (Part 3), writing a file with PowerShell `>` saved it as UTF-16. That is why the rule above says to use `Set-Content -Encoding ascii` or write files directly.
 - In an earlier session (Part 3), agent skills installed without `--agent claude-code` landed only in `.agents`, not in `.claude/skills`, so Claude Code did not find them.
 - In PowerShell 5.1, `git commit -m` breaks when the message contains double quotes: the message is split and git reads the pieces as file paths. Write the message to a temporary file and use `git commit -F <file>`.
-- To do in the authentication lesson: drop the "Anyone can read notes" policy, add per-user policies, and remove the `/notes` line from the proxy.
+- `npx supabase migration new <name>` created the file but then hung in the agent's shell; the empty file was fine to fill in.
