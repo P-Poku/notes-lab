@@ -52,6 +52,17 @@ Conventions:
   with `Set-Content -Encoding ascii` (never with `>`).
 - `notes.updated_at` is set by a database trigger. Do not set it in app code.
 
+## Authentication rules
+
+- Use Supabase Auth for all sign-in and session handling. Never build custom
+  auth or store passwords anywhere.
+- Every signed-in-only page must verify the user's session with the Supabase
+  Auth server before it loads, and redirect to the sign-in page if the user is
+  not signed in. Do not rely on the browser-side session alone.
+- After sign-out, redirect to the sign-in page.
+- Each user only sees and changes their own collections, notes, tags and
+  note_tags.
+
 ## Feature rules
 
 - Tag filter: shows only notes that have every one of the selected tags, not
