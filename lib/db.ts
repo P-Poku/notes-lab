@@ -3,6 +3,10 @@
 // supabase.from() themselves (see CLAUDE.md).
 //
 // Server-side only: it uses the cookie-aware server client.
+//
+// Per-user data: RLS limits every query to the signed-in user's own rows, and
+// user_id defaults to auth.uid() on insert, so these functions never pass or
+// filter by user_id themselves.
 
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/lib/supabase/database.types";
@@ -30,6 +34,8 @@ export const NEW_NOTE_TITLE = "Untitled note";
 // Postgres error codes: https://www.postgresql.org/docs/current/errcodes-appendix.html
 const UNIQUE_VIOLATION = "23505";
 const FOREIGN_KEY_VIOLATION = "23503";
+// An insert that an RLS policy's WITH CHECK rejects (e.g. another user's note).
+const RLS_VIOLATION = "42501";
 
 function byName(a: Tag, b: Tag): number {
   return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
@@ -278,7 +284,7 @@ export async function addTagToNote(noteId: number, name: string): Promise<Tag> {
     .from("note_tags")
     .insert({ note_id: noteId, tag_id: tag.id });
 
-  if (error?.code === FOREIGN_KEY_VIOLATION) {
+  if (error?.code === FOREIGN_KEY_VIOLATION || error?.code === RLS_VIOLATION) {
     throw new Error(`Note ${noteId} was not found.`);
   }
   if (error && error.code !== UNIQUE_VIOLATION) {
