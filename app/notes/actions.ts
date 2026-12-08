@@ -3,12 +3,15 @@
 // Server Actions for the /notes page. They validate input and call lib/db.ts;
 // they never talk to Supabase directly.
 //
-// No login yet: anyone can call these, which matches the temporary
-// "TEMP no-auth" RLS policies. Add auth checks in the authentication lesson.
+// Server Actions can be called directly with a POST, so each one first checks
+// the session with the Supabase Auth server (requireUser redirects to the
+// sign-in page if there is none). RLS then limits every query to the user's
+// own rows.
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { requireUser } from "@/lib/auth";
 import {
   addTagToNote,
   createCollection,
@@ -41,6 +44,7 @@ function message(error: unknown): string {
 }
 
 export async function createNoteAction(): Promise<ActionState> {
+  await requireUser();
   let id: number;
   try {
     id = await createNote();
@@ -55,6 +59,7 @@ export async function updateNoteAction(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   const id = parseId(formData.get("id"));
   if (id === null) return { error: "Invalid note id." };
 
@@ -94,6 +99,7 @@ function validateCollectionName(
 export async function createCollectionAction(
   rawName: string,
 ): Promise<ActionState & { id?: number }> {
+  await requireUser();
   const checked = validateCollectionName(rawName);
   if ("error" in checked) return { error: checked.error };
   const { name } = checked;
@@ -114,6 +120,7 @@ export async function renameCollectionAction(
   id: number,
   rawName: string,
 ): Promise<ActionState> {
+  await requireUser();
   if (!isValidId(id)) return { error: "Invalid collection id." };
   const checked = validateCollectionName(rawName);
   if ("error" in checked) return { error: checked.error };
@@ -135,6 +142,7 @@ export async function setNoteCollectionAction(
   noteId: number,
   collectionId: number | null,
 ): Promise<ActionState> {
+  await requireUser();
   if (!Number.isInteger(noteId) || noteId <= 0) {
     return { error: "Invalid note id." };
   }
@@ -160,6 +168,7 @@ export async function addTagAction(
   noteId: number,
   rawName: string,
 ): Promise<ActionState> {
+  await requireUser();
   if (!isValidId(noteId)) return { error: "Invalid note id." };
 
   // Trim and collapse inner whitespace, so "my  tag " and "my tag" are one tag.
@@ -185,6 +194,7 @@ export async function removeTagAction(
   noteId: number,
   tagId: number,
 ): Promise<ActionState> {
+  await requireUser();
   if (!isValidId(noteId)) return { error: "Invalid note id." };
   if (!isValidId(tagId)) return { error: "Invalid tag id." };
 
@@ -202,6 +212,7 @@ export async function deleteNoteAction(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireUser();
   const id = parseId(formData.get("id"));
   if (id === null) return { error: "Invalid note id." };
 
