@@ -20,10 +20,15 @@ export async function updateSession(request: NextRequest) {
     request,
   });
 
-  // If the env vars are not set, skip proxy check. You can remove this
-  // once you setup the project.
+  // Without the Supabase env vars the session cannot be checked. Fail closed:
+  // public pages still load (the home page shows a setup warning), and every
+  // other path gets an error instead of being let through.
   if (!hasEnvVars) {
-    return supabaseResponse;
+    if (isPublicPath(request.nextUrl.pathname)) return supabaseResponse;
+    return new NextResponse(
+      "The server is not configured: the Supabase environment variables are missing.",
+      { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } },
+    );
   }
 
   // With Fluid compute, don't put this client in a global environment
