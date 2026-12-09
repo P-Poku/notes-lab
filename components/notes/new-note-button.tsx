@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useActionState } from "react";
 
 import { createNoteAction, type ActionState } from "@/app/notes/actions";
@@ -12,8 +13,9 @@ export function NewNoteButton() {
   );
 
   return (
-    <form action={action} className="space-y-2">
-      <Button type="submit" size="sm" className="w-full" disabled={pending}>
+    <form action={action} className="flex flex-col items-end gap-2">
+      <Button type="submit" size="sm" disabled={pending}>
+        <Plus aria-hidden />
         {pending ? "Creating..." : "New note"}
       </Button>
       {state.error && (

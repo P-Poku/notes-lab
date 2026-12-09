@@ -92,7 +92,7 @@ export function TagFilter({
                       "inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors",
                       selected
                         ? "border-primary bg-primary text-primary-foreground"
-                        : "bg-background hover:bg-accent",
+                        : "bg-background hover:border-primary/40 hover:bg-muted",
                     )}
                   >
                     <span className="truncate">{tag.name}</span>

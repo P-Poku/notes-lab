@@ -39,7 +39,7 @@ export function NoteEditor({
   const error = saveState.error ?? deleteState.error;
 
   return (
-    <div className="mx-auto flex h-full max-w-3xl flex-col gap-4 p-6">
+    <div className="mx-auto flex h-full max-w-3xl flex-col gap-5 px-6 py-8 md:px-10">
       <div className="flex items-center justify-between gap-4">
         {/* The date is formatted in the server's and then the browser's time zone. */}
         <p className="text-xs text-muted-foreground" suppressHydrationWarning>
@@ -93,7 +93,7 @@ export function NoteEditor({
           maxLength={500}
           required
           placeholder="Title"
-          className="h-auto border-none px-0 text-2xl font-semibold shadow-none focus-visible:ring-0 md:text-2xl"
+          className="h-auto border-none bg-transparent px-0 text-3xl font-semibold tracking-tight focus-visible:ring-0 md:text-3xl"
         />
         <label className="sr-only" htmlFor="note-body">
           Body
@@ -104,7 +104,7 @@ export function NoteEditor({
           value={body}
           onChange={(event) => setBody(event.target.value)}
           placeholder="Start writing..."
-          className="min-h-64 flex-1 resize-none rounded-md border border-input bg-transparent p-3 text-sm leading-relaxed shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="min-h-64 flex-1 resize-none border-t bg-transparent px-0 pt-4 text-[15px] leading-7 placeholder:text-muted-foreground focus-visible:outline-none"
         />
 
         {error && (

@@ -27,8 +27,8 @@ function NoteCard({
       href={href}
       aria-current={selected ? "page" : undefined}
       className={cn(
-        "block rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent",
-        selected && "bg-accent",
+        "block rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted",
+        selected && "bg-accent text-accent-foreground hover:bg-accent",
       )}
     >
       <span className={cn("block truncate", selected && "font-medium")}>
@@ -250,7 +250,7 @@ export function NotesSidebar({
                     onClick={() => toggle(group.key)}
                     aria-expanded={open}
                     aria-controls={listId}
-                    className="flex min-w-0 flex-1 items-center gap-1 rounded-md px-2 py-2 text-left text-sm font-medium transition-colors hover:bg-accent"
+                    className="flex min-w-0 flex-1 items-center gap-1 rounded-md px-2 py-2 text-left text-sm font-medium transition-colors hover:bg-muted"
                   >
                     <ChevronRight
                       aria-hidden
@@ -278,7 +278,7 @@ export function NotesSidebar({
                       onClick={() => setRenamingId(collectionId)}
                       aria-label={`Rename collection ${group.name}`}
                       title="Rename collection"
-                      className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
                       <Pencil aria-hidden className="size-3.5" />
                     </button>
