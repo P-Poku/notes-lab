@@ -2,15 +2,33 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { hasEnvVars } from "../utils";
 
+/**
+ * Paths open without a session: the home page, /login, and /auth with the
+ * pages under it. The match is exact, so /authors or /login-help are not open.
+ */
+function isPublicPath(pathname: string): boolean {
+  return (
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname === "/auth" ||
+    pathname.startsWith("/auth/")
+  );
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });
 
-  // If the env vars are not set, skip proxy check. You can remove this
-  // once you setup the project.
+  // Without the Supabase env vars the session cannot be checked. Fail closed:
+  // public pages still load (the home page shows a setup warning), and every
+  // other path gets an error instead of being let through.
   if (!hasEnvVars) {
-    return supabaseResponse;
+    if (isPublicPath(request.nextUrl.pathname)) return supabaseResponse;
+    return new NextResponse(
+      "The server is not configured: the Supabase environment variables are missing.",
+      { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } },
+    );
   }
 
   // With Fluid compute, don't put this client in a global environment
@@ -47,12 +65,7 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
 
-  if (
-    request.nextUrl.pathname !== "/" &&
-    !user &&
-    !request.nextUrl.pathname.startsWith("/login") &&
-    !request.nextUrl.pathname.startsWith("/auth")
-  ) {
+  if (!user && !isPublicPath(request.nextUrl.pathname)) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
