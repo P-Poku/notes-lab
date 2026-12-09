@@ -6,6 +6,7 @@ import { NoteEditor } from "@/components/notes/note-editor";
 import { NotesSearch } from "@/components/notes/notes-search";
 import { NotesSidebar } from "@/components/notes/notes-sidebar";
 import { TagFilter } from "@/components/notes/tag-filter";
+import { SiteHeader } from "@/components/site-header";
 import {
   getCollections,
   getNote,
@@ -31,10 +32,10 @@ function errorText(error: unknown): string {
 
 function Message({ title, text }: { title: string; text: string }) {
   return (
-    <div className="flex h-full items-center justify-center p-6">
+    <div className="flex h-full items-center justify-center p-10">
       <div className="max-w-sm text-center">
         <h2 className="text-lg font-semibold">{title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
       </div>
     </div>
   );
@@ -122,14 +123,31 @@ async function NotesView({ searchParams }: { searchParams: SearchParams }) {
   const filter = { ...urlState, tagIds: selectedTags.map((tag) => tag.id) };
   const filtering = filter.query !== "" || filter.tagIds.length > 0;
 
+  const header = (
+    <SiteHeader>
+      {user.email && (
+        <span
+          className="hidden max-w-56 truncate text-xs text-muted-foreground sm:block"
+          title={`Signed in as ${user.email}`}
+        >
+          {user.email}
+        </span>
+      )}
+      <LogoutButton />
+    </SiteHeader>
+  );
+
   let notes;
   try {
     notes = await getNotes({ query: filter.query, tagIds: filter.tagIds });
   } catch (error) {
     return (
-      <main className="md:col-span-2 md:row-span-2">
-        <Message title="Could not load notes" text={errorText(error)} />
-      </main>
+      <>
+        {header}
+        <main className="flex-1">
+          <Message title="Could not load notes" text={errorText(error)} />
+        </main>
+      </>
     );
   }
 
@@ -138,51 +156,46 @@ async function NotesView({ searchParams }: { searchParams: SearchParams }) {
   // of the workspace on the right.
   return (
     <>
-      <div className="border-b p-4 md:col-start-2 md:row-start-1">
-        <NotesSearch />
-      </div>
-      <aside className="flex min-h-0 flex-col border-b md:col-start-1 md:row-span-2 md:row-start-1 md:border-b-0 md:border-r">
-        <div className="space-y-3 border-b p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h1 className="text-lg font-semibold">Notes</h1>
-            <LogoutButton />
-          </div>
-          {user.email && (
-            <p className="truncate text-xs text-muted-foreground" title={user.email}>
-              Signed in as {user.email}
-            </p>
-          )}
-          <NewNoteButton />
+      {header}
+      <div className="grid flex-1 grid-cols-1 content-start md:min-h-0 md:grid-cols-[18rem_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)] md:content-stretch">
+        <div className="border-b px-4 py-3 md:col-start-2 md:row-start-1 md:px-8">
+          <NotesSearch />
         </div>
-        {warnings.map((warning) => (
-          <p key={warning} role="alert" className="border-b p-4 text-xs text-destructive">
-            {warning}
-          </p>
-        ))}
-        {tagsResult.status === "fulfilled" && (
-          <TagFilter tags={tags} selectedTagIds={filter.tagIds} />
-        )}
-        <NotesSidebar
-          collections={collections}
-          notes={notes}
-          urlState={filter}
-          selectedTags={selectedTags}
-        />
-      </aside>
-      <main className="min-w-0 md:col-start-2 md:row-start-2 md:overflow-y-auto">
-        {!filtering && notes.length === 0 ? (
-          <Message
-            title="No notes yet"
-            text={'Click "New note" to create your first note.'}
-          />
-        ) : (
-          <Workspace
-            noteId={filter.noteId}
+        <aside className="flex min-h-0 flex-col border-b bg-muted/40 md:col-start-1 md:row-span-2 md:row-start-1 md:border-b-0 md:border-r">
+          <div className="flex items-center justify-between gap-2 border-b p-4">
+            <h1 className="text-sm font-semibold">Notes</h1>
+            <NewNoteButton />
+          </div>
+          {warnings.map((warning) => (
+            <p key={warning} role="alert" className="border-b p-4 text-xs text-destructive">
+              {warning}
+            </p>
+          ))}
+          {tagsResult.status === "fulfilled" && (
+            <TagFilter tags={tags} selectedTagIds={filter.tagIds} />
+          )}
+          <NotesSidebar
             collections={collections}
-            allTags={tags}
+            notes={notes}
+            urlState={filter}
+            selectedTags={selectedTags}
           />
-        )}
-      </main>
+        </aside>
+        <main className="min-w-0 md:col-start-2 md:row-start-2 md:overflow-y-auto">
+          {!filtering && notes.length === 0 ? (
+            <Message
+              title="No notes yet"
+              text={'Click "New note" to create your first note.'}
+            />
+          ) : (
+            <Workspace
+              noteId={filter.noteId}
+              collections={collections}
+              allTags={tags}
+            />
+          )}
+        </main>
+      </div>
     </>
   );
 }
@@ -193,9 +206,14 @@ export default function NotesPage({
   searchParams: SearchParams;
 }) {
   return (
-    <div className="grid min-h-screen grid-cols-1 content-start md:h-screen md:grid-cols-[18rem_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)] md:content-stretch">
+    <div className="flex min-h-svh flex-col md:h-svh">
       <Suspense
-        fallback={<p className="p-6 text-sm text-muted-foreground">Loading notes...</p>}
+        fallback={
+          <>
+            <SiteHeader />
+            <p className="p-6 text-sm text-muted-foreground">Loading notes...</p>
+          </>
+        }
       >
         <NotesView searchParams={searchParams} />
       </Suspense>
