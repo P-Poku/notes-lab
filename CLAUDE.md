@@ -88,6 +88,10 @@ Conventions:
 - Open a pull request into `main` for each feature.
 - Review the diff before merging.
 
+## Git remotes
+
+- Only push to the remote "origin". Never push to the remotes "turing" or "turing2" unless I explicitly ask.
+
 ## Docs
 
 When using a supabase-js feature for the first time:
