@@ -140,6 +140,7 @@ Conventions:
 - Small commits with clear messages.
 - Open a pull request into `main` for each feature.
 - Review the diff before merging.
+- Before merging any pull request, run the pre-merge-check skill and fix what it finds.
 
 ## Git remotes
 
