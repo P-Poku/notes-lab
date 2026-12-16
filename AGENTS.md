@@ -46,6 +46,7 @@ To use the app:
 ## Rules for the agent
 
 - Every database change (tables, columns, policies, seed data) must be a migration in `supabase/migrations`. Never change the database in the dashboard.
+- Update docs/supabase-schema.md in the same PR as any migration.
 - Only write migration files. The user applies them with `npx supabase db push --remote`. Supabase CLI v3 needs `--remote` to reach the online project; without it, the command targets a local database.
 - Use the Supabase CLI for all database work. Do not use the Supabase MCP server.
 - Never disable RLS (row level security). If access is blocked, add a policy through a migration.
