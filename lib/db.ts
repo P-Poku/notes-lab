@@ -1,6 +1,6 @@
 // The only module that reads or writes the database.
 // Pages, components and Server Actions call these functions; they never call
-// supabase.from() themselves (see CLAUDE.md).
+// supabase.from() themselves (see AGENTS.md).
 //
 // Server-side only: it uses the cookie-aware server client.
 //
