@@ -29,6 +29,7 @@ was kept to what those tables support:
   while typing, and combines with the tag filter. The search and the filter
   are kept in the URL (`/notes?note=12&q=milk&tags=3,7`), because the proxy
   only allows the exact path `/notes` without login.
+  *(Superseded by Sprint 2: `/notes` now requires login. See "Sprint 2" below.)*
 - **Empty states.** There is a clear message for a collection with no notes,
   for a search with no results, and for tags that no note has all of.
 - **Rename a collection (PR #5, the optional task).** A pencil button on each
@@ -40,6 +41,9 @@ was kept to what those tables support:
 Out of scope on purpose: login and per-user data. The `notes` table has no
 `user_id` yet, and temporary `TEMP no-auth:` RLS policies let anyone read and
 write. The authentication lesson will replace them with per-user policies.
+
+*(Superseded by Sprint 2: login and per-user data were added in PR #6 and
+PR #7. See "Sprint 2" below.)*
 
 ## The workflow
 
@@ -238,6 +242,8 @@ not logged in to the login page, so `/notes` was never shown. The fix was one
 line that allows the exact path `/notes` without login, until the
 authentication lesson. This is also why the search, the tag filter and the
 selected note are kept in the query string and not in the path.
+*(Superseded by Sprint 2: this exception was removed, and `/notes` now
+requires login.)*
 
 ### Slow lint because `.next` was not ignored (PR #3)
 
@@ -292,3 +298,43 @@ appear once for each selected tag.
 | 18 | First use of each supabase-js feature saved in `docs/` with its source | Yes | Missed in PR #1 at first, fixed in the same PR |
 | 19 | `tsc` and lint pass | Yes | Checked again on PR #5 |
 | 20 | Known gaps fixed | No | Postponed: `server-only` guard, raw error messages, login checks in Server Actions |
+
+## Sprint 2
+
+Sprint 2 added login and per-user data.
+
+- **PR #6 (add auth).** Sign-up, sign-in and sign-out with Supabase Auth. A
+  migration added `user_id` to every table and replaced the temporary
+  `TEMP no-auth:` policies with per-user RLS policies. `requireUser()` checks
+  the session on the server before `/notes` and its Server Actions load or
+  change data.
+- **PR #7 (auth hardening).** Fixes for the remaining gaps. The most important
+  one is commit `f454d44`. The proxy used `startsWith("/auth")`, so a path
+  like `/authors` was also open without login. Now only `/`, `/login`, `/auth`
+  and the pages under `/auth/` are open.
+
+### What I learned
+
+The check that a user is signed in must happen on the server, because the
+browser can be bypassed. RLS protects the data inside the database itself, so
+even someone who skips the app cannot read other users' notes. Together they
+are two layers of protection.
+
+### What was hard
+
+The hardest part was explaining what I had built. In the review I struggled
+to explain the data model: how a note is saved and why the schema looks the
+way it does. I went through the feedback point by point and practised
+explaining the tables, `user_id` and the RLS policies in my own words until I
+could do it without help.
+
+### Two-account test
+
+1. I signed in with account A and created notes.
+2. I signed out and opened `/notes` directly. I was sent to the sign-in page.
+3. I signed in with account B. It saw no notes, collections or tags from
+   account A, and it could create its own note.
+4. A query in the Supabase SQL Editor showed that each note's `user_id`
+   matches its owner.
+
+Result: passed. Each user sees only their own data.
