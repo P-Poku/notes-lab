@@ -280,7 +280,7 @@ appear once for each selected tag.
 |---|----------------|-------|-------|
 | 1 | Four tables with the required columns and relations | Yes | `notes`, `collections`, `tags`, `note_tags`; delete rules as in `CLAUDE.md` |
 | 2 | Every database change is a migration in `supabase/migrations` | Yes | The early dashboard changes were recorded afterwards with a migration and `migration repair` |
-| 3 | RLS stays on; access is added with policies, not by disabling RLS | Yes | Temporary `TEMP no-auth:` policies until the authentication lesson |
+| 3 | RLS stays on; access is added with policies, not by disabling RLS | Yes | Temporary `TEMP no-auth:` policies until the authentication lesson. *(Superseded by Sprint 2: replaced by per-user policies in PR #6.)* |
 | 4 | No secret (service role) key in browser code; `.env.local` not committed | Yes | Only the publishable key is in `NEXT_PUBLIC_` variables; `.env*.local` is in `.gitignore` |
 | 5 | All reads and writes go through `lib/db.ts` | Yes | No component or page calls `supabase.from()` |
 | 6 | Generated types from `database.types.ts` are used | Yes | |
@@ -297,7 +297,7 @@ appear once for each selected tag.
 | 17 | A separate documented review for every PR | No | PR #3, #4 and #5 have no separate review section here |
 | 18 | First use of each supabase-js feature saved in `docs/` with its source | Yes | Missed in PR #1 at first, fixed in the same PR |
 | 19 | `tsc` and lint pass | Yes | Checked again on PR #5 |
-| 20 | Known gaps fixed | No | Postponed: `server-only` guard, raw error messages, login checks in Server Actions |
+| 20 | Known gaps fixed | No | Postponed: `server-only` guard, raw error messages, login checks in Server Actions. *(Partly superseded by Sprint 2: login checks in Server Actions were added in PR #6. The other two are still open.)* |
 
 ## Sprint 2
 
