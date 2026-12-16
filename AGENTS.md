@@ -142,12 +142,9 @@ When using a supabase-js feature for the first time:
 
 See `docs/supabase-js-select.md` for an example.
 
-## Decisions and lessons so far
+## Gotchas
 
-- Authentication lesson: migration `20261208002737_add_user_ownership_and_rls.sql` added `user_id` to `collections`, `notes` and `tags`, deleted the ownerless sample rows, made tag names unique per user, dropped the "TEMP no-auth" policies and "Anyone can read notes", revoked the anon grants, and added owner-only policies.
-- The `/notes` page showed no rows at first because RLS was on with no policies. The fix then was a temporary read-only policy, "Anyone can read notes" (now replaced by per-user policies). We did not disable RLS or use the secret key.
-- Before the authentication lesson, the proxy allowed the exact path `/notes` without login. That exception is now removed.
-- In an earlier session (Part 3), writing a file with PowerShell `>` saved it as UTF-16. That is why the PowerShell rule says to use `Set-Content -Encoding ascii` or write files directly.
-- In an earlier session (Part 3), agent skills installed without `--agent claude-code` landed only in `.agents`, not in `.claude/skills`, so Claude Code did not find them.
-- In PowerShell 5.1, `git commit -m` breaks when the message contains double quotes: the message is split and git reads the pieces as file paths. Write the message to a temporary file and use `git commit -F <file>`.
-- `npx supabase migration new <name>` created the file but then hung in the agent's shell; the empty file was fine to fill in.
+- A query that returns no rows and no error usually means RLS has no policy that matches. Add a policy through a migration; never disable RLS or use the secret key.
+- Agent skills installed without `--agent claude-code` land only in `.agents`, where Claude Code does not find them.
+- In PowerShell 5.1, `git commit -m` splits a message that contains double quotes, and git reads the pieces as file paths. Write the message to a temporary file and use `git commit -F <file>`.
+- `npx supabase migration new <name>` hangs in the agent's shell after it creates the file. Stop the command once the file exists, then fill it in.
