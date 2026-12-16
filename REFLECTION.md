@@ -313,6 +313,9 @@ Sprint 2 added login and per-user data.
   like `/authors` was also open without login. Now only `/`, `/login`, `/auth`
   and the pages under `/auth/` are open.
 
+Since the Sprint 2 review, all project rules live in AGENTS.md, and CLAUDE.md
+was removed.
+
 ### What I learned
 
 The check that a user is signed in must happen on the server, because the
