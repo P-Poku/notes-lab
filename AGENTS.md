@@ -24,6 +24,16 @@ notes-lab is a Next.js app where each signed-in user keeps their own notes, coll
 
 ## How to run it
 
+Commands:
+
+- `npm install`: installs the dependencies. Run it once after cloning and
+  after `package.json` changes.
+- `npm run dev`: starts the development server at http://localhost:3000.
+- `npm run build`: builds the app for production and type-checks it.
+- `npm run lint`: checks the code with ESLint.
+
+To use the app:
+
 1. Run `npm run dev`.
 2. Open http://localhost:3000/notes. Without a session you are sent to `/auth/login`; sign up at `/auth/sign-up` first.
 
@@ -108,6 +118,9 @@ Conventions:
 - After sign-out, redirect to the sign-in page.
 - Each user only sees and changes their own collections, notes, tags and
   note_tags.
+- Never store notes, collections or tags in localStorage, sessionStorage or
+  cookies. They live only in the Supabase database. The light/dark theme
+  setting is not user data and may stay in localStorage.
 
 ## Feature rules
 
