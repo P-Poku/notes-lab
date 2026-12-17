@@ -20,6 +20,8 @@ const eslintConfig = [
       "node_modules/**",
       "supabase/.temp/**",
       "next-env.d.ts",
+      // Installed agent skills: third-party code pinned by skills-lock.json.
+      ".claude/**",
     ],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
