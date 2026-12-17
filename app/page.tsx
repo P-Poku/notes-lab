@@ -47,6 +47,9 @@ export default function Home() {
             Write notes, sort them into collections and tags, and find any of
             them in seconds with search.
           </p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Built during the Building with AI agents course.
+          </p>
           <div className="mt-10 flex min-h-10 flex-wrap justify-center gap-3">
             <Suspense>
               <LandingActions />
