@@ -3,6 +3,8 @@ import { type EmailOtpType } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { type NextRequest } from "next/server";
 
+import { AUTH_ERROR } from "@/lib/auth-errors";
+
 const DEFAULT_NEXT = "/notes";
 
 /**
@@ -25,10 +27,23 @@ function safeNextPath(next: string | null, origin: string): string {
   }
 }
 
+const EMAIL_OTP_TYPES: readonly EmailOtpType[] = [
+  "signup",
+  "invite",
+  "magiclink",
+  "recovery",
+  "email_change",
+  "email",
+];
+
+function parseOtpType(value: string | null): EmailOtpType | null {
+  return EMAIL_OTP_TYPES.find((type) => type === value) ?? null;
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const token_hash = searchParams.get("token_hash");
-  const type = searchParams.get("type") as EmailOtpType | null;
+  const type = parseOtpType(searchParams.get("type"));
   const next = safeNextPath(searchParams.get("next"), origin);
 
   if (token_hash && type) {
@@ -41,12 +56,12 @@ export async function GET(request: NextRequest) {
     if (!error) {
       // redirect user to the checked path inside this app (default /notes)
       redirect(next);
-    } else {
-      // redirect the user to an error page with some instructions
-      redirect(`/auth/error?error=${error?.message}`);
     }
+    // The error page shows its own text for each code (see
+    // app/auth/error/page.tsx); the raw message is only logged.
+    console.error("Could not verify the email link:", error);
+    redirect(`/auth/error?error=${AUTH_ERROR.invalidLink}`);
   }
 
-  // redirect the user to an error page with some instructions
-  redirect(`/auth/error?error=No token hash or type`);
+  redirect(`/auth/error?error=${AUTH_ERROR.incompleteLink}`);
 }
