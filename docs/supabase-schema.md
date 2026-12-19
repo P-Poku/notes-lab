@@ -219,3 +219,11 @@ order by tablename, cmd;
   empty-looking values. This only affects that user's own rows (storage abuse
   and data quality, not a data leak). Accepted for now; the fix is a migration
   that adds `check (char_length(...) ...)` constraints.
+- **Ownership is checked only by RLS, not again in app code.** The functions
+  in `lib/db.ts` filter by `id` alone. Accepted: RLS is the ownership check,
+  and its policies (listed above) are verified.
+- **The `updateNoteAction` Server Action does not limit the note body's
+  length.** Accepted: same as M2, the "No length limits" entry above.
+- **No rate limit on the create Server Actions** (notes, collections, tags).
+  Accepted: this will be handled with a Vercel Firewall rate limit when an AI
+  route is added.
