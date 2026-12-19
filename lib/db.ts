@@ -303,6 +303,11 @@ async function findOrCreateTag(name: string): Promise<Tag> {
  * (ignoring case). Adding a tag the note already has does nothing.
  */
 export async function addTagToNote(noteId: number, name: string): Promise<Tag> {
+  // Check the note first, so a note the user cannot see does not leave a new
+  // tag behind. RLS still blocks the link below if this check is ever skipped.
+  if (!(await getNote(noteId))) {
+    throw new DbError(`Note ${noteId} was not found.`);
+  }
   const tag = await findOrCreateTag(name);
 
   const supabase = await createClient();
