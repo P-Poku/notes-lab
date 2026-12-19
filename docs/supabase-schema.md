@@ -122,9 +122,28 @@ relationships and the ownership checks:
 
 Row level security is enabled on all four tables. It is never disabled.
 
-**Grants.** The `authenticated` role (signed in) has `select`, `insert`,
-`update` and `delete` on all four tables. The `anon` role (not signed in) has
+**Grants.** The `authenticated` role (signed in) has only `select`, `insert`,
+`update` and `delete` on all four tables. It does not have `truncate`,
+`references`, `trigger` or `maintain`: `truncate` ignores row level security
+and would empty a table for every user. The `anon` role (not signed in) has
 no access to any of them.
+
+To list the grants (this reads the tables' access lists directly, because
+`information_schema` hides grants that do not involve the role running the
+query):
+
+```sql
+select g.rolname as grantee, c.relname as table_name,
+       string_agg(a.privilege_type, ', ' order by a.privilege_type) as privileges
+from pg_class c
+join pg_namespace n on n.oid = c.relnamespace
+cross join lateral aclexplode(c.relacl) a
+join pg_roles g on g.oid = a.grantee
+where n.nspname = 'public' and c.relkind = 'r'
+  and g.rolname in ('anon', 'authenticated')
+group by g.rolname, c.relname
+order by g.rolname, c.relname;
+```
 
 **Policies.** There are 16 policies, four per table, all for the
 `authenticated` role. `(select auth.uid())` is the signed-in user's id,
