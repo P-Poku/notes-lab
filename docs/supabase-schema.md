@@ -74,6 +74,10 @@ A single note.
 - The trigger `notes_set_updated_at` sets `updated_at` to the current time only
   when an update changes `title` or `body`. Moving a note to another
   collection does not change `updated_at`. The app never sets `updated_at`.
+- The trigger runs the function `public.set_updated_at()`. No role can call
+  that function directly (`execute` is revoked from `public`, `anon` and
+  `authenticated`); the trigger still fires, because Postgres checks
+  `execute` only when a trigger is created.
 
 ### tags
 

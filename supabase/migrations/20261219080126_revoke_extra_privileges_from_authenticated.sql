@@ -9,3 +9,10 @@
 revoke truncate, references, trigger, maintain
   on table public.collections, public.notes, public.tags, public.note_tags
   from authenticated;
+
+-- set_updated_at() only runs as the notes_set_updated_at trigger. Nobody needs
+-- to call it directly, so remove the default EXECUTE grant to PUBLIC and the
+-- Supabase grants to anon and authenticated. The trigger keeps working:
+-- Postgres checks EXECUTE on a trigger function only when the trigger is
+-- created, not each time it fires.
+revoke execute on function public.set_updated_at() from public, anon, authenticated;
