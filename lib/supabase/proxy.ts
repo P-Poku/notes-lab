@@ -3,13 +3,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { hasEnvVars } from "../utils";
 
 /**
- * Paths open without a session: the home page, /login, and /auth with the
- * pages under it. The match is exact, so /authors or /login-help are not open.
+ * Paths open without a session: the home page, and /auth with the pages under
+ * it. The match is exact, so /authors is not open. Do not add other paths: a
+ * signed-in-only page must never be listed here (see AGENTS.md).
  */
 function isPublicPath(pathname: string): boolean {
   return (
     pathname === "/" ||
-    pathname === "/login" ||
     pathname === "/auth" ||
     pathname.startsWith("/auth/")
   );
