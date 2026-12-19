@@ -140,6 +140,26 @@ Row level security is enabled on all four tables. It is never disabled.
 and would empty a table for every user. The `anon` role (not signed in) has
 no access to any of them.
 
+**Default privileges for new tables.** Tables that `postgres` creates in
+`public` (every migration runs as `postgres`) give `anon` and `authenticated`
+no privileges at all (migration `20261219082557`). A migration that creates a
+new table must therefore grant `select`, `insert`, `update` and `delete` to
+`authenticated` itself; without those grants the Data API cannot reach the
+table. Never grant anything to `anon`. Objects that other roles, such as
+`supabase_admin`, create in `public` still follow Supabase's broader defaults.
+
+To list the default privileges:
+
+```sql
+select r.rolname as owner_role, n.nspname as schema,
+       d.defaclobjtype as object_type, d.defaclacl as privileges
+from pg_default_acl d
+join pg_roles r on r.oid = d.defaclrole
+join pg_namespace n on n.oid = d.defaclnamespace
+where n.nspname = 'public'
+order by 1, 3;
+```
+
 To list the grants (this reads the tables' access lists directly, because
 `information_schema` hides grants that do not involve the role running the
 query):
@@ -189,3 +209,13 @@ from pg_policies
 where schemaname = 'public'
 order by tablename, cmd;
 ```
+
+## Known, accepted risks
+
+- **No length limits on names and note bodies in the database.** `tags.name`,
+  `collections.name` and `notes.body` have no maximum length in the database.
+  The app's Server Actions limit tag and collection names, but a signed-in user
+  who calls the Data API directly can skip those checks and store very large or
+  empty-looking values. This only affects that user's own rows (storage abuse
+  and data quality, not a data leak). Accepted for now; the fix is a migration
+  that adds `check (char_length(...) ...)` constraints.
