@@ -8,6 +8,7 @@ import { NotesSidebar } from "@/components/notes/notes-sidebar";
 import { TagFilter } from "@/components/notes/tag-filter";
 import { SiteHeader } from "@/components/site-header";
 import {
+  DbError,
   getCollections,
   getNote,
   getNotes,
@@ -26,8 +27,11 @@ import { parseNotesUrl } from "@/lib/notes-url";
 // (/notes?note=12&q=milk&tags=3,7). See lib/notes-url.ts.
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
+/** The text to show for an error: only DbError messages are safe to show. */
 function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : "Unknown error.";
+  if (error instanceof DbError) return error.message;
+  console.error(error);
+  return "Something went wrong.";
 }
 
 function Message({ title, text }: { title: string; text: string }) {
@@ -66,7 +70,7 @@ async function Workspace({
     return (
       <Message
         title="Could not load note"
-        text={error instanceof Error ? error.message : "Unknown error."}
+        text={errorText(error)}
       />
     );
   }
@@ -114,9 +118,9 @@ async function NotesView({ searchParams }: { searchParams: SearchParams }) {
   const tags = tagsResult.status === "fulfilled" ? tagsResult.value : [];
   const warnings = [
     collectionsResult.status === "rejected" &&
-      `Could not load collections: ${errorText(collectionsResult.reason)}`,
+      errorText(collectionsResult.reason),
     tagsResult.status === "rejected" &&
-      `Could not load tags, so the tag filter is off: ${errorText(tagsResult.reason)}`,
+      `${errorText(tagsResult.reason)} The tag filter is off.`,
   ].filter((warning): warning is string => Boolean(warning));
 
   const selectedTags = tags.filter((tag) => urlState.tagIds.includes(tag.id));

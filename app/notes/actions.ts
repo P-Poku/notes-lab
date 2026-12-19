@@ -16,6 +16,7 @@ import {
   addTagToNote,
   createCollection,
   createNote,
+  DbError,
   deleteNote,
   removeTagFromNote,
   renameCollection,
@@ -39,8 +40,11 @@ function parseId(value: FormDataEntryValue | null): number | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
+/** The text to show for an error: only DbError messages are safe to show. */
 function message(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong.";
+  if (error instanceof DbError) return error.message;
+  console.error(error);
+  return "Something went wrong.";
 }
 
 export async function createNoteAction(): Promise<ActionState> {

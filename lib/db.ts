@@ -50,6 +50,19 @@ const FOREIGN_KEY_VIOLATION = "23503";
 // An insert that an RLS policy's WITH CHECK rejects (e.g. another user's note).
 const RLS_VIOLATION = "42501";
 
+/**
+ * An error from this module whose message is safe to show to the user.
+ * Raw database messages (which name tables, columns and policies) are only
+ * logged on the server, never put in a DbError.
+ */
+export class DbError extends Error {}
+
+/** Logs a database error on the server and returns a DbError like "Could not load notes." */
+function failure(what: string, error: { message: string }): DbError {
+  console.error(`${what}:`, error);
+  return new DbError(`${what}.`);
+}
+
 function byName(a: Tag, b: Tag): number {
   return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
 }
@@ -78,7 +91,7 @@ async function noteIdsWithAllTags(tagIds: number[]): Promise<number[]> {
     .select("note_id")
     .in("tag_id", tagIds);
 
-  if (error) throw new Error(`Could not filter by tags: ${error.message}`);
+  if (error) throw failure(`Could not filter by tags`, error);
 
   // Each (note, tag) pair appears once, so a note that has all the tags
   // appears exactly tagIds.length times.
@@ -120,7 +133,7 @@ export async function getNotes(filter: NoteFilter = {}): Promise<NoteListItem[]>
     .order("updated_at", { ascending: false, nullsFirst: false })
     .order("id", { ascending: false });
 
-  if (error) throw new Error(`Could not load notes: ${error.message}`);
+  if (error) throw failure(`Could not load notes`, error);
   return data.map((note) => ({ ...note, tags: [...note.tags].sort(byName) }));
 }
 
@@ -133,7 +146,7 @@ export async function getNote(id: number): Promise<Note | null> {
     .eq("id", id)
     .maybeSingle();
 
-  if (error) throw new Error(`Could not load note ${id}: ${error.message}`);
+  if (error) throw failure(`Could not load note ${id}`, error);
   if (!data) return null;
   return { ...data, tags: [...data.tags].sort(byName) };
 }
@@ -147,7 +160,7 @@ export async function createNote(): Promise<number> {
     .select("id")
     .single();
 
-  if (error) throw new Error(`Could not create note: ${error.message}`);
+  if (error) throw failure(`Could not create note`, error);
   return data.id;
 }
 
@@ -163,9 +176,9 @@ export async function updateNote(
     .eq("id", id)
     .select("id");
 
-  if (error) throw new Error(`Could not save note ${id}: ${error.message}`);
+  if (error) throw failure(`Could not save note ${id}`, error);
   // RLS hides blocked rows instead of raising an error, so check a row changed.
-  if (data.length === 0) throw new Error(`Note ${id} was not found.`);
+  if (data.length === 0) throw new DbError(`Note ${id} was not found.`);
 }
 
 /** Puts a note in a collection, or takes it out of one (collectionId null). */
@@ -181,9 +194,9 @@ export async function setNoteCollection(
     .select("id");
 
   if (error) {
-    throw new Error(`Could not move note ${id}: ${error.message}`);
+    throw failure(`Could not move note ${id}`, error);
   }
-  if (data.length === 0) throw new Error(`Note ${id} was not found.`);
+  if (data.length === 0) throw new DbError(`Note ${id} was not found.`);
 }
 
 /** All collections for the sidebar, sorted by name. */
@@ -195,7 +208,7 @@ export async function getCollections(): Promise<Collection[]> {
     .order("name", { ascending: true })
     .order("id", { ascending: true });
 
-  if (error) throw new Error(`Could not load collections: ${error.message}`);
+  if (error) throw failure(`Could not load collections`, error);
   return data;
 }
 
@@ -208,7 +221,7 @@ export async function createCollection(name: string): Promise<number> {
     .select("id")
     .single();
 
-  if (error) throw new Error(`Could not create collection: ${error.message}`);
+  if (error) throw failure(`Could not create collection`, error);
   return data.id;
 }
 
@@ -222,10 +235,10 @@ export async function renameCollection(id: number, name: string): Promise<void> 
     .select("id");
 
   if (error) {
-    throw new Error(`Could not rename collection ${id}: ${error.message}`);
+    throw failure(`Could not rename collection ${id}`, error);
   }
   // RLS hides blocked rows instead of raising an error, so check a row changed.
-  if (data.length === 0) throw new Error(`Collection ${id} was not found.`);
+  if (data.length === 0) throw new DbError(`Collection ${id} was not found.`);
 }
 
 /** All tags, sorted by name, each with the number of notes it is on. */
@@ -235,7 +248,7 @@ export async function getTags(): Promise<TagWithCount[]> {
     .from("tags")
     .select("id, name, note_tags(count)");
 
-  if (error) throw new Error(`Could not load tags: ${error.message}`);
+  if (error) throw failure(`Could not load tags`, error);
   return data
     .map((tag) => ({
       id: tag.id,
@@ -261,7 +274,7 @@ async function findOrCreateTag(name: string): Promise<Tag> {
     .ilike("name", escapeLike(name))
     .order("id", { ascending: true });
 
-  if (findError) throw new Error(`Could not look up tag: ${findError.message}`);
+  if (findError) throw failure(`Could not look up tag`, findError);
   const existing = matches.find((tag) => tag.name.toLowerCase() === wanted);
   if (existing) return existing;
 
@@ -282,7 +295,7 @@ async function findOrCreateTag(name: string): Promise<Tag> {
       .single();
     if (!retryError) return created;
   }
-  throw new Error(`Could not create tag: ${error.message}`);
+  throw failure(`Could not create tag`, error);
 }
 
 /**
@@ -298,10 +311,10 @@ export async function addTagToNote(noteId: number, name: string): Promise<Tag> {
     .insert({ note_id: noteId, tag_id: tag.id });
 
   if (error?.code === FOREIGN_KEY_VIOLATION || error?.code === RLS_VIOLATION) {
-    throw new Error(`Note ${noteId} was not found.`);
+    throw new DbError(`Note ${noteId} was not found.`);
   }
   if (error && error.code !== UNIQUE_VIOLATION) {
-    throw new Error(`Could not add tag: ${error.message}`);
+    throw failure(`Could not add tag`, error);
   }
   return tag;
 }
@@ -321,7 +334,7 @@ export async function removeTagFromNote(
     .eq("note_id", noteId)
     .eq("tag_id", tagId);
 
-  if (error) throw new Error(`Could not remove tag: ${error.message}`);
+  if (error) throw failure(`Could not remove tag`, error);
 }
 
 export async function deleteNote(id: number): Promise<void> {
@@ -332,6 +345,6 @@ export async function deleteNote(id: number): Promise<void> {
     .eq("id", id)
     .select("id");
 
-  if (error) throw new Error(`Could not delete note ${id}: ${error.message}`);
-  if (data.length === 0) throw new Error(`Note ${id} was not found.`);
+  if (error) throw failure(`Could not delete note ${id}`, error);
+  if (data.length === 0) throw new DbError(`Note ${id} was not found.`);
 }
