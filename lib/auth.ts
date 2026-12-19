@@ -4,6 +4,8 @@
 // user only if the server accepts it. Do not use getSession() here: it reads
 // the cookie without checking it. See docs/supabase-js-auth-getuser.md.
 
+import "server-only";
+
 import type { User } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 

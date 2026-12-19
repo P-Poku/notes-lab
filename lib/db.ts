@@ -8,6 +8,8 @@
 // user_id defaults to auth.uid() on insert, so these functions never pass or
 // filter by user_id themselves.
 
+import "server-only";
+
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/lib/supabase/database.types";
 
