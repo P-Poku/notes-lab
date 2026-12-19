@@ -14,7 +14,15 @@ import type { Tables } from "@/lib/supabase/database.types";
 export type Tag = Pick<Tables<"tags">, "id" | "name">;
 /** A tag with the number of notes it is on. */
 export type TagWithCount = Tag & { noteCount: number };
-export type Note = Tables<"notes"> & { tags: Tag[] };
+/**
+ * A note as the editor needs it. Only these columns are read, so columns
+ * such as user_id never reach the browser; add a column here and in
+ * NOTE_COLUMNS when the editor needs it.
+ */
+export type Note = Pick<
+  Tables<"notes">,
+  "id" | "title" | "body" | "updated_at" | "collection_id"
+> & { tags: Tag[] };
 export type NoteListItem = Pick<
   Note,
   "id" | "title" | "updated_at" | "collection_id" | "tags"
@@ -30,6 +38,9 @@ export type NoteFilter = {
 };
 
 export const NEW_NOTE_TITLE = "Untitled note";
+
+// The columns of Note. A literal, so supabase-js can type the result.
+const NOTE_COLUMNS = "id, title, body, updated_at, collection_id, tags(id, name)";
 
 // Postgres error codes: https://www.postgresql.org/docs/current/errcodes-appendix.html
 const UNIQUE_VIOLATION = "23505";
@@ -116,7 +127,7 @@ export async function getNote(id: number): Promise<Note | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("notes")
-    .select("*, tags(id, name)")
+    .select(NOTE_COLUMNS)
     .eq("id", id)
     .maybeSingle();
 
