@@ -227,3 +227,15 @@ order by tablename, cmd;
 - **No rate limit on the create Server Actions** (notes, collections, tags).
   Accepted: this will be handled with a Vercel Firewall rate limit when an AI
   route is added.
+- **Removing a tag reports success even when nothing was removed**
+  (`removeTagFromNote` in `lib/db.ts`). Accepted: RLS only lets a user delete
+  tags on their own notes, so the only effect is that a failed removal looks
+  like a success.
+- **The note editor receives each tag's `noteCount`, which it does not use**
+  (`allTags` in `app/notes/page.tsx`). Accepted: these are the user's own
+  counts, already shown in the tag filter, so nothing private reaches the
+  browser.
+- **React's taint APIs (`experimental.taint`) and `server-only` in the Server
+  Actions file are not used.** Accepted: `lib/db.ts` already selects only
+  named columns and imports `server-only`, so these would only add a second
+  layer.
