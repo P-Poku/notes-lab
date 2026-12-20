@@ -7,9 +7,9 @@ export const AUTH_ERROR = {
   incompleteLink: "incomplete_link",
 } as const;
 
-export type AuthErrorCode = (typeof AUTH_ERROR)[keyof typeof AUTH_ERROR];
+type AuthErrorCode = (typeof AUTH_ERROR)[keyof typeof AUTH_ERROR];
 
-export const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, string> = {
+const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, string> = {
   invalid_link:
     "This link is invalid or has expired. Request a new email and try again.",
   incomplete_link:
