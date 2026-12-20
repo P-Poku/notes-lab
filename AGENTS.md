@@ -155,6 +155,16 @@ Conventions:
 - Review the diff before merging.
 - Before merging any pull request, run the pre-merge-check skill and fix what it finds.
 
+## Deploying
+
+- Automatic Git deployments are off (`"git": { "deploymentEnabled": false }`
+  in `vercel.json`). Pushing a branch does not deploy it.
+- Preview: run `vercel` from a feature branch.
+- Production: run `vercel --prod` only from an up-to-date `main`, and only
+  after the security scan.
+- Afterwards, verify the security headers with `curl -sI <url>`, and check the
+  live URL in an incognito window.
+
 ## Git remotes
 
 - Only push to the remote "origin". Never push to the remotes "turing" or "turing2" unless I explicitly ask.
