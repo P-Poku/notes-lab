@@ -7,9 +7,9 @@
 -- security definer function that bypasses RLS.
 --
 -- Migrations run as postgres, so these are the defaults that apply to our
--- functions. After this, a new function is executable only by its owner and
--- service_role: a migration that adds a function the app must call grants
--- EXECUTE to authenticated explicitly. Trigger functions need no grant,
+-- functions. After this, a new function is executable only by its owner,
+-- postgres (service_role gets no default grant either): a migration that adds
+-- a function the app must call grants EXECUTE to authenticated explicitly. Trigger functions need no grant,
 -- because Postgres checks EXECUTE only when the trigger is created.
 --
 -- The PUBLIC grant comes from the global default, and a per-schema
