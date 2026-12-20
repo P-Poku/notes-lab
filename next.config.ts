@@ -37,6 +37,7 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           // Report-only until it runs clean on a preview; then rename the key
           // to Content-Security-Policy (see AGENTS.md, Security headers).
           {

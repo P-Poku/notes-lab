@@ -125,8 +125,9 @@ Conventions:
 
 ## Security headers
 
-- `next.config.ts` sends `X-Frame-Options: DENY` and
-  `X-Content-Type-Options: nosniff` on every route.
+- `next.config.ts` sends `X-Frame-Options: DENY`,
+  `X-Content-Type-Options: nosniff` and
+  `Referrer-Policy: strict-origin-when-cross-origin` on every route.
 - The Content-Security-Policy is sent as `Content-Security-Policy-Report-Only`
   for now. Once a preview deployment runs with no CSP violations in the
   browser console (sign-in, notes, search, tags, theme toggle), switch it to

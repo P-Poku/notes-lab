@@ -148,6 +148,15 @@ new table must therefore grant `select`, `insert`, `update` and `delete` to
 table. Never grant anything to `anon`. Objects that other roles, such as
 `supabase_admin`, create in `public` still follow Supabase's broader defaults.
 
+**Default privileges for new functions.** Functions that `postgres` creates
+give `EXECUTE` to no one but their owner and `service_role` (migration
+`20261220004025`). Without this, `PUBLIC`, `anon` and `authenticated` could call
+any new function in `public` through `/rest/v1/rpc/`. The `PUBLIC` revoke is
+global, so it covers functions `postgres` creates in any schema. The `anon` and
+`authenticated` revokes cover `public` only. A migration that adds a function
+the app must call grants `execute` to `authenticated` itself. Trigger
+functions need no grant. Never grant `execute` to `anon`.
+
 To list the default privileges:
 
 ```sql
@@ -239,3 +248,11 @@ order by tablename, cmd;
   Actions file are not used.** Accepted: `lib/db.ts` already selects only
   named columns and imports `server-only`, so these would only add a second
   layer.
+- **The CSP allows inline scripts** (`script-src 'unsafe-inline'` in
+  `next.config.ts`). Accepted: `cacheComponents` prerenders static pages, which
+  cannot carry a per-request nonce.
+- **The Vercel Development environment has no environment variables.**
+  Accepted: local development reads the two public Supabase variables from
+  `.env.local`, and no secrets are involved.
+- **`app/layout.tsx` reads `process.env.VERCEL_URL` outside the data layer.**
+  Accepted: it is the deployment's public hostname, read only in server code.
