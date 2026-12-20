@@ -123,6 +123,23 @@ Conventions:
   cookies. They live only in the Supabase database. The light/dark theme
   setting is not user data and may stay in localStorage.
 
+## Security headers
+
+- `next.config.ts` sends `X-Frame-Options: DENY`,
+  `X-Content-Type-Options: nosniff` and
+  `Referrer-Policy: strict-origin-when-cross-origin` on every route.
+- The Content-Security-Policy is enforced (`Content-Security-Policy`). A
+  preview ran with no violations from the app itself (sign-in, notes, search,
+  tags, theme toggle).
+- Do not add the Vercel Toolbar's domains (`vercel.live`, `pusher.com`,
+  `vercel.com`). The toolbar only appears on previews for team members, so
+  its CSP errors in the console there are expected. Production stays strict.
+- `connect-src` allows the origin of `NEXT_PUBLIC_SUPABASE_URL` (https and
+  wss). The variable must be set at build time, or Supabase calls are
+  blocked.
+- When a change adds a new external origin (script, font, image, API), add it
+  to the matching directive in `next.config.ts`, or the browser blocks it.
+
 ## Feature rules
 
 - Tag filter: shows only notes that have every one of the selected tags, not
@@ -141,6 +158,16 @@ Conventions:
 - Open a pull request into `main` for each feature.
 - Review the diff before merging.
 - Before merging any pull request, run the pre-merge-check skill and fix what it finds.
+
+## Deploying
+
+- Automatic Git deployments are off (`"git": { "deploymentEnabled": false }`
+  in `vercel.json`). Pushing a branch does not deploy it.
+- Preview: run `vercel` from a feature branch.
+- Production: run `vercel --prod` only from an up-to-date `main`, and only
+  after the security scan.
+- Afterwards, verify the security headers with `curl -sI <url>`, and check the
+  live URL in an incognito window.
 
 ## Git remotes
 
@@ -163,3 +190,4 @@ See `docs/supabase-js-select.md` for an example.
 - Agent skills installed without `--agent claude-code` land only in `.agents`, where Claude Code does not find them.
 - In PowerShell 5.1, `git commit -m` splits a message that contains double quotes, and git reads the pieces as file paths. Write the message to a temporary file and use `git commit -F <file>`.
 - `npx supabase migration new <name>` hangs in the agent's shell after it creates the file. Stop the command once the file exists, then fill it in.
+- Previews are behind Vercel Authentication, so a plain `curl -sI` on a preview URL only shows a 302 to Vercel's login, not the app's headers. `vercel curl` gets past it by adding a Protection Bypass for Automation secret to the project, and that secret stays until it is revoked. Revoke it right after checking (`vercel project protection disable --protection-bypass --protection-bypass-secret <secret>`), never print the secret, and confirm with a plain `curl -sI` that the preview redirects to the login again.

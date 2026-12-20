@@ -297,7 +297,7 @@ appear once for each selected tag.
 | 17 | A separate documented review for every PR | No | PR #3, #4 and #5 have no separate review section here |
 | 18 | First use of each supabase-js feature saved in `docs/` with its source | Yes | Missed in PR #1 at first, fixed in the same PR |
 | 19 | `tsc` and lint pass | Yes | Checked again on PR #5 |
-| 20 | Known gaps fixed | No | Postponed: `server-only` guard, raw error messages, login checks in Server Actions. *(Partly superseded by Sprint 2: login checks in Server Actions were added in PR #6. The other two are still open.)* |
+| 20 | Known gaps fixed | No | Postponed: `server-only` guard, raw error messages, login checks in Server Actions. *(Superseded: login checks in Server Actions were added in PR #6. The `server-only` guard and fixed, safe error messages were added in PR #20, the security audit.)* |
 
 ## Sprint 2
 
@@ -311,7 +311,8 @@ Sprint 2 added login and per-user data.
 - **PR #7 (auth hardening).** Fixes for the remaining gaps. The most important
   one is commit `f454d44`. The proxy used `startsWith("/auth")`, so a path
   like `/authors` was also open without login. Now only `/`, `/login`, `/auth`
-  and the pages under `/auth/` are open.
+  and the pages under `/auth/` are open. *(Since PR #20, the security audit,
+  `/login` is no longer open: only `/`, `/auth` and `/auth/*`.)*
 
 Since the Sprint 2 review, all project rules live in AGENTS.md, and CLAUDE.md
 was removed.

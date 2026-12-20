@@ -21,6 +21,7 @@ import {
   renameCollection,
   setNoteCollection,
   updateNote,
+  userMessage,
 } from "@/lib/db";
 import { MAX_COLLECTION_NAME_LENGTH } from "@/lib/limits";
 
@@ -39,17 +40,13 @@ function parseId(value: FormDataEntryValue | null): number | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong.";
-}
-
 export async function createNoteAction(): Promise<ActionState> {
   await requireUser();
   let id: number;
   try {
     id = await createNote();
   } catch (error) {
-    return { error: message(error) };
+    return { error: userMessage(error) };
   }
   // redirect() throws, so it must stay outside the try/catch.
   redirect(`/notes?note=${id}`);
@@ -74,7 +71,7 @@ export async function updateNoteAction(
   try {
     await updateNote(id, { title, body: body.length > 0 ? body : null });
   } catch (error) {
-    return { error: message(error) };
+    return { error: userMessage(error) };
   }
 
   // Re-render the page so the sidebar shows the new title and order.
@@ -108,7 +105,7 @@ export async function createCollectionAction(
   try {
     id = await createCollection(name);
   } catch (error) {
-    return { error: message(error) };
+    return { error: userMessage(error) };
   }
 
   // Re-render the page so the sidebar shows the new collection.
@@ -128,7 +125,7 @@ export async function renameCollectionAction(
   try {
     await renameCollection(id, checked.name);
   } catch (error) {
-    return { error: message(error) };
+    return { error: userMessage(error) };
   }
 
   // Re-render the page so the sidebar, the editor select and the search
@@ -156,7 +153,7 @@ export async function setNoteCollectionAction(
   try {
     await setNoteCollection(noteId, collectionId);
   } catch (error) {
-    return { error: message(error) };
+    return { error: userMessage(error) };
   }
 
   refresh();
@@ -183,7 +180,7 @@ export async function addTagAction(
   try {
     await addTagToNote(noteId, name);
   } catch (error) {
-    return { error: message(error) };
+    return { error: userMessage(error) };
   }
 
   refresh();
@@ -201,7 +198,7 @@ export async function removeTagAction(
   try {
     await removeTagFromNote(noteId, tagId);
   } catch (error) {
-    return { error: message(error) };
+    return { error: userMessage(error) };
   }
 
   refresh();
@@ -219,7 +216,7 @@ export async function deleteNoteAction(
   try {
     await deleteNote(id);
   } catch (error) {
-    return { error: message(error) };
+    return { error: userMessage(error) };
   }
   redirect("/notes");
 }

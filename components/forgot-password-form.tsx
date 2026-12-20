@@ -2,6 +2,10 @@
 
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
+import {
+  resetEmailErrorMessage,
+  TREAT_AS_SUCCESS,
+} from "@/lib/auth-form-errors";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -40,7 +44,9 @@ export function ForgotPasswordForm({
       if (error) throw error;
       setSuccess(true);
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
+      const result = resetEmailErrorMessage(error);
+      if (result === TREAT_AS_SUCCESS) setSuccess(true);
+      else setError(result);
     } finally {
       setIsLoading(false);
     }

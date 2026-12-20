@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
+import { signInErrorMessage } from "@/lib/auth-form-errors";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -41,7 +42,7 @@ export function LoginForm({
       // The user now has an active session: go to their notes.
       router.push("/notes");
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
+      setError(signInErrorMessage(error));
     } finally {
       setIsLoading(false);
     }

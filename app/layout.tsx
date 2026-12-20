@@ -3,6 +3,9 @@ import { Geist } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 
+// The one env read outside lib/supabase/, lib/db.ts and next.config.ts, kept
+// on purpose: VERCEL_URL is the deployment's public hostname (set by Vercel,
+// not a secret), and this is a server-only root layout.
 const defaultUrl = process.env.VERCEL_URL
   ? `https://${process.env.VERCEL_URL}`
   : "http://localhost:3000";
