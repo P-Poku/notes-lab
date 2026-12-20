@@ -8,11 +8,11 @@ import { NotesSidebar } from "@/components/notes/notes-sidebar";
 import { TagFilter } from "@/components/notes/tag-filter";
 import { SiteHeader } from "@/components/site-header";
 import {
-  DbError,
   getCollections,
   getNote,
   getNotes,
   getTags,
+  userMessage,
   type Collection,
   type Tag,
 } from "@/lib/db";
@@ -26,13 +26,6 @@ import { parseNotesUrl } from "@/lib/notes-url";
 // The selected note, search text and tag filter are in the query string
 // (/notes?note=12&q=milk&tags=3,7). See lib/notes-url.ts.
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
-
-/** The text to show for an error: only DbError messages are safe to show. */
-function errorText(error: unknown): string {
-  if (error instanceof DbError) return error.message;
-  console.error(error);
-  return "Something went wrong.";
-}
 
 function Message({ title, text }: { title: string; text: string }) {
   return (
@@ -70,7 +63,7 @@ async function Workspace({
     return (
       <Message
         title="Could not load note"
-        text={errorText(error)}
+        text={userMessage(error)}
       />
     );
   }
@@ -118,9 +111,9 @@ async function NotesView({ searchParams }: { searchParams: SearchParams }) {
   const tags = tagsResult.status === "fulfilled" ? tagsResult.value : [];
   const warnings = [
     collectionsResult.status === "rejected" &&
-      errorText(collectionsResult.reason),
+      userMessage(collectionsResult.reason),
     tagsResult.status === "rejected" &&
-      `${errorText(tagsResult.reason)} The tag filter is off.`,
+      `${userMessage(tagsResult.reason)} The tag filter is off.`,
   ].filter((warning): warning is string => Boolean(warning));
 
   const selectedTags = tags.filter((tag) => urlState.tagIds.includes(tag.id));
@@ -149,7 +142,7 @@ async function NotesView({ searchParams }: { searchParams: SearchParams }) {
       <>
         {header}
         <main className="flex-1">
-          <Message title="Could not load notes" text={errorText(error)} />
+          <Message title="Could not load notes" text={userMessage(error)} />
         </main>
       </>
     );

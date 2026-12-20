@@ -57,8 +57,15 @@ export function signUpErrorMessage(error: unknown): FormResult {
 }
 
 /**
- * Forgot password: the email rate limit is counted per address, so hitting
- * it would show that the address has an account. Treat it as sent.
+ * Forgot password: over_email_send_rate_limit can be counted per address, so
+ * showing it would reveal that the address has an account. Treat it as sent.
+ *
+ * Trade-off: with Supabase's built-in email sending the limit also applies to
+ * the whole project (a few emails per hour). Once that is reached, every user
+ * is told the email was sent when none was. Do not log this case here: this
+ * code runs in the browser, so a log would reveal the account to the person
+ * asking. Supabase Auth logs each limit hit (HTTP 429) on its side; check
+ * those logs, or use custom SMTP, which has a higher limit.
  */
 export function resetEmailErrorMessage(error: unknown): FormResult {
   switch (codeOf(error)) {

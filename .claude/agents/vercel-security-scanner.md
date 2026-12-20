@@ -99,9 +99,12 @@ You only read and inspect. You report findings only.
      Authentication / `ssoProtection`, Password Protection, and whether the
      production domain or only previews are covered).
    - Pick a recent preview deployment from `vercel ls` and request it with
-     `curl -sI`. A `401`, or a redirect to a Vercel login page, means it is
-     protected. A `200` with the app's page means anyone with the URL can
-     open it.
+     a plain `curl -sI`. A `401`, or a redirect to a Vercel login page, means
+     it is protected. A `200` with the app's page means anyone with the URL
+     can open it.
+   - Never use `vercel curl`. It gets past protection by adding a Protection
+     Bypass for Automation secret to the project, and that secret stays until
+     someone revokes it (see AGENTS.md, Gotchas).
    - Also check whether the automatically generated deployment URLs
      (`*.vercel.app`) of production deployments are protected.
    - Explain what an unprotected preview exposes: a preview of a branch that
@@ -113,8 +116,13 @@ You only read and inspect. You report findings only.
      `frame-ancestors`) and `X-Content-Type-Options: nosniff` in
      `next.config.ts` `headers()`, `vercel.json` and the proxy.
    - Then confirm what is actually deployed: request the production URL and a
-     preview URL with `curl -sI` and list which of the three headers are
-     present and their values. Headers are not secrets, so you may quote them.
+     preview URL with a plain `curl -sI` and list which of the three headers
+     are present and their values. Headers are not secrets, so you may quote
+     them.
+   - If a preview answers with a redirect to the Vercel login page, it is
+     protected and its app headers cannot be seen. List it under
+     **Not checked** ("protected; headers not checkable"). Do not report its
+     headers as missing, and do not use `vercel curl` to get past it.
    - Also note `Strict-Transport-Security` and `Referrer-Policy` if present.
    - For a CSP, flag `unsafe-inline` or `unsafe-eval` in `script-src`, a
      missing `frame-ancestors`, and wildcard sources. The CSP must still allow

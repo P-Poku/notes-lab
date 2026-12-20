@@ -57,6 +57,16 @@ const RLS_VIOLATION = "42501";
  */
 export class DbError extends Error {}
 
+/**
+ * The text to show the user for any error. Only DbError messages are safe to
+ * show; anything else is logged on the server and shown as a generic message.
+ */
+export function userMessage(error: unknown): string {
+  if (error instanceof DbError) return error.message;
+  console.error(error);
+  return "Something went wrong.";
+}
+
 /** Logs a database error on the server and returns a DbError like "Could not load notes." */
 function failure(what: string, error: { message: string }): DbError {
   console.error(`${what}:`, error);

@@ -14,6 +14,8 @@ const supabaseOrigins = supabaseUrl
 
 // No nonces: cacheComponents prerenders static shells, which cannot carry a
 // per-request nonce. See node_modules/next/dist/docs/app/guides/content-security-policy.md.
+// upgrade-insecure-requests is left out in development: Safari would upgrade
+// http://localhost to https and break next dev.
 const cspHeader = `
     default-src 'self';
     script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""};
@@ -25,7 +27,7 @@ const cspHeader = `
     base-uri 'self';
     form-action 'self';
     frame-ancestors 'none';
-    upgrade-insecure-requests;
+    ${isDev ? "" : "upgrade-insecure-requests;"}
 `;
 
 const nextConfig: NextConfig = {

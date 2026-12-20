@@ -142,16 +142,20 @@ no access to any of them.
 
 **Default privileges for new tables.** Tables that `postgres` creates in
 `public` (every migration runs as `postgres`) give `anon` and `authenticated`
-no privileges at all (migration `20261219082557`). A migration that creates a
+no privileges at all (migrations `20261219082557` and `20261220021205`; the
+second makes this hold on a fresh database too, where Supabase's standard
+defaults grant `ALL` to `authenticated`). A migration that creates a
 new table must therefore grant `select`, `insert`, `update` and `delete` to
 `authenticated` itself; without those grants the Data API cannot reach the
 table. Never grant anything to `anon`. Objects that other roles, such as
 `supabase_admin`, create in `public` still follow Supabase's broader defaults.
 
 **Default privileges for new functions.** Functions that `postgres` creates
-give `EXECUTE` to no one but their owner, `postgres` (migration
-`20261220004025`; `service_role` gets no default grant either). Without this, `PUBLIC`, `anon` and `authenticated` could call
-any new function in `public` through `/rest/v1/rpc/`. The `PUBLIC` revoke is
+give `EXECUTE` to no one but their owner, `postgres` (migrations
+`20261220004025` and `20261220021205`; the second revokes the `service_role`
+grant that a fresh database has in `public`). Without this, `PUBLIC`, `anon`
+and `authenticated` could call any new function in `public` through
+`/rest/v1/rpc/`. The `PUBLIC` revoke is
 global, so it covers functions `postgres` creates in any schema. The `anon` and
 `authenticated` revokes cover `public` only. A migration that adds a function
 the app must call grants `execute` to `authenticated` itself. Trigger
