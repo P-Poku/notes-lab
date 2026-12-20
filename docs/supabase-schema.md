@@ -149,8 +149,8 @@ table. Never grant anything to `anon`. Objects that other roles, such as
 `supabase_admin`, create in `public` still follow Supabase's broader defaults.
 
 **Default privileges for new functions.** Functions that `postgres` creates
-give `EXECUTE` to no one but their owner and `service_role` (migration
-`20261220004025`). Without this, `PUBLIC`, `anon` and `authenticated` could call
+give `EXECUTE` to no one but their owner, `postgres` (migration
+`20261220004025`; `service_role` gets no default grant either). Without this, `PUBLIC`, `anon` and `authenticated` could call
 any new function in `public` through `/rest/v1/rpc/`. The `PUBLIC` revoke is
 global, so it covers functions `postgres` creates in any schema. The `anon` and
 `authenticated` revokes cover `public` only. A migration that adds a function
