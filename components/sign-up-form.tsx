@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
+import { signUpErrorMessage, TREAT_AS_SUCCESS } from "@/lib/auth-form-errors";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -50,7 +51,12 @@ export function SignUpForm({
       if (error) throw error;
       router.push("/auth/sign-up-success");
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
+      const result = signUpErrorMessage(error);
+      if (result === TREAT_AS_SUCCESS) {
+        router.push("/auth/sign-up-success");
+        return;
+      }
+      setError(result);
     } finally {
       setIsLoading(false);
     }

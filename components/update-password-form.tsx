@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
+import { updatePasswordErrorMessage } from "@/lib/auth-form-errors";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -38,7 +39,7 @@ export function UpdatePasswordForm({
       // The user already has an active session: go to their notes.
       router.push("/notes");
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
+      setError(updatePasswordErrorMessage(error));
     } finally {
       setIsLoading(false);
     }

@@ -20,8 +20,9 @@ export default function Page() {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                You&apos;ve successfully signed up. Please check your email to
-                confirm your account before signing in.
+                If this email can be used for a new account, we&apos;ve sent
+                it a confirmation link. Confirm your account from that email
+                before signing in.
               </p>
             </CardContent>
           </Card>
