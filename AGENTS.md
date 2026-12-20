@@ -128,13 +128,17 @@ Conventions:
 - `next.config.ts` sends `X-Frame-Options: DENY`,
   `X-Content-Type-Options: nosniff` and
   `Referrer-Policy: strict-origin-when-cross-origin` on every route.
-- The Content-Security-Policy is sent as `Content-Security-Policy-Report-Only`
-  for now. Once a preview deployment runs with no CSP violations in the
-  browser console (sign-in, notes, search, tags, theme toggle), switch it to
-  enforced by renaming the header key to `Content-Security-Policy`.
+- The Content-Security-Policy is enforced (`Content-Security-Policy`). A
+  preview ran with no violations from the app itself (sign-in, notes, search,
+  tags, theme toggle).
+- Do not add the Vercel Toolbar's domains (`vercel.live`, `pusher.com`,
+  `vercel.com`). The toolbar only appears on previews for team members, so
+  its CSP errors in the console there are expected. Production stays strict.
 - `connect-src` allows the origin of `NEXT_PUBLIC_SUPABASE_URL` (https and
-  wss). The variable must be set at build time, or Supabase calls are blocked
-  once the CSP is enforced.
+  wss). The variable must be set at build time, or Supabase calls are
+  blocked.
+- When a change adds a new external origin (script, font, image, API), add it
+  to the matching directive in `next.config.ts`, or the browser blocks it.
 
 ## Feature rules
 

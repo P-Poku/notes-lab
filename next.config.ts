@@ -38,10 +38,10 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          // Report-only until it runs clean on a preview; then rename the key
-          // to Content-Security-Policy (see AGENTS.md, Security headers).
+          // Enforced. The Vercel Toolbar's domains are left out on purpose
+          // (see AGENTS.md, Security headers).
           {
-            key: "Content-Security-Policy-Report-Only",
+            key: "Content-Security-Policy",
             value: cspHeader.replace(/\s{2,}/g, " ").trim(),
           },
         ],
