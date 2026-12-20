@@ -123,6 +123,18 @@ Conventions:
   cookies. They live only in the Supabase database. The light/dark theme
   setting is not user data and may stay in localStorage.
 
+## Security headers
+
+- `next.config.ts` sends `X-Frame-Options: DENY` and
+  `X-Content-Type-Options: nosniff` on every route.
+- The Content-Security-Policy is sent as `Content-Security-Policy-Report-Only`
+  for now. Once a preview deployment runs with no CSP violations in the
+  browser console (sign-in, notes, search, tags, theme toggle), switch it to
+  enforced by renaming the header key to `Content-Security-Policy`.
+- `connect-src` allows the origin of `NEXT_PUBLIC_SUPABASE_URL` (https and
+  wss). The variable must be set at build time, or Supabase calls are blocked
+  once the CSP is enforced.
+
 ## Feature rules
 
 - Tag filter: shows only notes that have every one of the selected tags, not
