@@ -37,6 +37,21 @@ To use the app:
 1. Run `npm run dev`.
 2. Open http://localhost:3000/notes. Without a session you are sent to `/auth/login`; sign up at `/auth/sign-up` first.
 
+## Testing
+
+- `npx playwright test` runs the end-to-end tests in `tests/` (Chromium only).
+  The `webServer` option in `playwright.config.ts` starts `npm run dev`, or
+  reuses a dev server already running on port 3000.
+- The signed-in tests need `E2E_EMAIL` and `E2E_PASSWORD` in `.env.local`, for
+  an account used only for testing. `playwright.config.ts` loads them with
+  `@next/env`. Never hard-code them, and never print them.
+- `tests/auth.setup.ts` signs in once and saves the session in
+  `playwright/.auth/` (gitignored). Signed-out tests run in the `signed-out`
+  project, without that session.
+- The tests delete the notes they create. The tags `e2e-filter-alpha` and
+  `e2e-filter-beta` stay in the test account, because the app cannot delete
+  tags; each run reuses them.
+
 ## Stack
 
 - Next.js with the App Router, written in TypeScript.
