@@ -51,6 +51,9 @@ To use the app:
 - The tests delete the notes they create. The tags `e2e-filter-alpha` and
   `e2e-filter-beta` stay in the test account, because the app cannot delete
   tags; each run reuses them.
+- All e2e tests share one test account, so they must run with one worker
+  (`workers: 1` in `playwright.config.ts`). Running them in parallel lets one
+  test's notes and tags show up in another's. Do not raise the worker count.
 
 ## Stack
 

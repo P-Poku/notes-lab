@@ -17,14 +17,13 @@ export const STORAGE_STATE = 'playwright/.auth/user.json';
  */
 export default defineConfig({
   testDir: './tests',
-  /* Run tests in files in parallel */
-  fullyParallel: true,
+  /* All tests share one test account, so they run one at a time (see AGENTS.md). */
+  fullyParallel: false,
+  workers: 1,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: process.env.CI ? 'html' : [['list'], ['html', { open: 'never' }]],
   /* The dev server compiles each route on first visit, which can be slow. */

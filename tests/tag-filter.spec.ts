@@ -30,8 +30,11 @@ test('a signed-in user can filter notes by tag, and several tags must all match'
   await page.goto('/notes');
   const filter = page.getByRole('region', { name: 'Filter by tags' });
   const results = page.getByRole('navigation', { name: 'Matching notes' });
+  // A chip's accessible name is the tag name and its note count ("e2e-filter-alpha 2").
+  // Match that exactly, so a tag like "e2e-filter-alpha-old" never matches.
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const chip = (name: string) =>
-    filter.getByRole('button', { name: new RegExp(`^${name}\\b`) });
+    filter.getByRole('button', { name: new RegExp(`^${escape(name)} \\d+$`) });
 
   // One tag: both notes with alpha, not the untagged one.
   await chip(TAG_A).click();

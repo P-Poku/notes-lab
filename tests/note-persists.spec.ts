@@ -31,5 +31,10 @@ test('a signed-in user can create a note that is still there after a reload', as
   await deleteNote(page, noteId);
   noteId = undefined;
   await page.reload();
+  // Wait until the sidebar has loaded, so "no link" means the note is gone,
+  // not that the list has not rendered yet.
+  const sidebar = page.getByRole('navigation', { name: 'Collections and notes' });
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar.getByRole('button', { name: 'New collection' })).toBeVisible();
   await expect(page.getByRole('link', { name: title })).toHaveCount(0);
 });
