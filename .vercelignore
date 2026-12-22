@@ -1,0 +1,14 @@
+# Files the Vercel CLI must not upload. The app does not need them to build.
+
+# Local env files: Vercel reads its own environment variables.
+.env*
+
+# Playwright: saved test session, reports, results and tests
+playwright/
+playwright-report/
+test-results/
+tests/
+
+# Screenshots and browser-tool output that can show signed-in data
+test-screenshots/
+.playwright-mcp/
