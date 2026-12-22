@@ -37,6 +37,24 @@ To use the app:
 1. Run `npm run dev`.
 2. Open http://localhost:3000/notes. Without a session you are sent to `/auth/login`; sign up at `/auth/sign-up` first.
 
+## Testing
+
+- `npx playwright test` runs the end-to-end tests in `tests/` (Chromium only).
+  The `webServer` option in `playwright.config.ts` starts `npm run dev`, or
+  reuses a dev server already running on port 3000.
+- The signed-in tests need `E2E_EMAIL` and `E2E_PASSWORD` in `.env.local`, for
+  an account used only for testing. `playwright.config.ts` loads them with
+  `@next/env`. Never hard-code them, and never print them.
+- `tests/auth.setup.ts` signs in once and saves the session in
+  `playwright/.auth/` (gitignored). Signed-out tests run in the `signed-out`
+  project, without that session.
+- The tests delete the notes they create. The tags `e2e-filter-alpha` and
+  `e2e-filter-beta` stay in the test account, because the app cannot delete
+  tags; each run reuses them.
+- All e2e tests share one test account, so they must run with one worker
+  (`workers: 1` in `playwright.config.ts`). Running them in parallel lets one
+  test's notes and tags show up in another's. Do not raise the worker count.
+
 ## Stack
 
 - Next.js with the App Router, written in TypeScript.
@@ -146,6 +164,10 @@ Conventions:
   notes that have any of them.
 - Search: covers the title and the body, updates while the user types, and
   respects the active tag filter.
+- Word count: shown below the note body and updates while the user types,
+  before saving. Words are separated by any whitespace; an empty body shows
+  "0 words" and one word shows "1 word". Covered by
+  `tests/word-count.spec.ts`.
 - Empty states: show a clear message for each of these cases:
   - the collection has no notes,
   - the search finds no results,

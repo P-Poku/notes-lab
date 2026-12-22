@@ -13,6 +13,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Collection, Note, Tag } from "@/lib/db";
 
+/** Words are runs of non-whitespace characters, so spaces and line breaks never count. */
+function countWords(text: string): number {
+  return text.match(/\S+/g)?.length ?? 0;
+}
+
 // Render with key={note.id} so the fields reset when another note is selected.
 export function NoteEditor({
   note,
@@ -23,8 +28,11 @@ export function NoteEditor({
   collections: Collection[];
   allTags: Tag[];
 }) {
+  // The textarea always uses \n for line breaks. Compare against the saved
+  // body with the same line endings (notes saved before the fix may hold \r\n).
+  const savedBody = (note.body ?? "").replace(/\r\n?/g, "\n");
   const [title, setTitle] = useState(note.title);
-  const [body, setBody] = useState(note.body ?? "");
+  const [body, setBody] = useState(savedBody);
 
   const [saveState, saveAction, saving] = useActionState<ActionState, FormData>(
     updateNoteAction,
@@ -35,7 +43,8 @@ export function NoteEditor({
     FormData
   >(deleteNoteAction, {});
 
-  const hasChanges = title.trim() !== note.title || body !== (note.body ?? "");
+  const hasChanges = title.trim() !== note.title || body !== savedBody;
+  const wordCount = countWords(body);
   const error = saveState.error ?? deleteState.error;
 
   return (
@@ -106,6 +115,9 @@ export function NoteEditor({
           placeholder="Start writing..."
           className="min-h-64 flex-1 resize-none border-t bg-transparent px-0 pt-4 text-[15px] leading-7 placeholder:text-muted-foreground focus-visible:outline-none"
         />
+        <p className="text-xs tabular-nums text-muted-foreground">
+          {wordCount === 1 ? "1 word" : `${wordCount} words`}
+        </p>
 
         {error && (
           <p role="alert" className="text-sm text-destructive">

@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/test-screenshots/
+/.playwright-mcp/
 
 # next.js
 /.next/
@@ -30,9 +32,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*.local
-.env
+# env files: every one except the example, which holds no values
+.env*
+!.env.example
 
 # vercel
 .vercel
@@ -46,3 +48,8 @@ supabase/.temp/
 
 # screenshots with private data
 docs/screenshots/supabase-users.png
+
+# Playwright
+/test-results/
+/playwright-report/
+/playwright/.auth/

@@ -281,7 +281,7 @@ appear once for each selected tag.
 | 1 | Four tables with the required columns and relations | Yes | `notes`, `collections`, `tags`, `note_tags`; delete rules as in `CLAUDE.md` |
 | 2 | Every database change is a migration in `supabase/migrations` | Yes | The early dashboard changes were recorded afterwards with a migration and `migration repair` |
 | 3 | RLS stays on; access is added with policies, not by disabling RLS | Yes | Temporary `TEMP no-auth:` policies until the authentication lesson. *(Superseded by Sprint 2: replaced by per-user policies in PR #6.)* |
-| 4 | No secret (service role) key in browser code; `.env.local` not committed | Yes | Only the publishable key is in `NEXT_PUBLIC_` variables; `.env*.local` is in `.gitignore` |
+| 4 | No secret (service role) key in browser code; `.env.local` not committed | Yes | Only the publishable key is in `NEXT_PUBLIC_` variables; `.gitignore` ignores every `.env*` file except `.env.example` |
 | 5 | All reads and writes go through `lib/db.ts` | Yes | No component or page calls `supabase.from()` |
 | 6 | Generated types from `database.types.ts` are used | Yes | |
 | 7 | Notes: create, read, update, delete | Yes | PR #1 |

@@ -17,6 +17,7 @@ with search. Each user sees and changes only their own notes.
 ## Features
 
 - Notes with a title and a body, in a collection or in none.
+- A word count below the note body that updates while you type.
 - Collections that you can create and rename.
 - Tags on notes. The tag filter shows only notes that have **every** selected
   tag.
@@ -36,7 +37,8 @@ You need Node.js and a Supabase project.
    ```
 
 2. Copy `.env.example` to a new file called `.env.local` and fill in the two
-   values:
+   Supabase values (`E2E_EMAIL` and `E2E_PASSWORD` are only for the tests; see
+   [Testing](#testing)):
 
    ```bash
    NEXT_PUBLIC_SUPABASE_URL=your-project-url
@@ -59,6 +61,29 @@ You need Node.js and a Supabase project.
 
 The database tables and security rules are in `supabase/migrations`. To set up
 a new Supabase project, apply them with `npx supabase db push --remote`.
+
+## Testing
+
+The end-to-end tests use Playwright (Chromium) and live in `tests/`.
+
+1. Add a test account's sign-in details to `.env.local`. Use an account made
+   only for testing, because the tests create and delete notes in it:
+
+   ```bash
+   E2E_EMAIL=your-test-account-email
+   E2E_PASSWORD=your-test-account-password
+   ```
+
+2. Run the tests. Playwright starts the dev server itself, or reuses one that
+   is already running on port 3000:
+
+   ```bash
+   npx playwright test
+   ```
+
+The tests delete the notes they create. The two tags they use,
+`e2e-filter-alpha` and `e2e-filter-beta`, stay in the test account, because
+the app cannot delete tags. Each run reuses them.
 
 ## Security
 
