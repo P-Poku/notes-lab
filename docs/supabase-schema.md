@@ -257,6 +257,8 @@ order by tablename, cmd;
   cannot carry a per-request nonce.
 - **The Vercel Development environment has no environment variables.**
   Accepted: local development reads the two public Supabase variables from
-  `.env.local`, and no secrets are involved.
+  `.env.local`. The only secret there is the e2e test account's
+  `E2E_PASSWORD`, which the local Playwright tests use and which must never be
+  set on Vercel.
 - **`app/layout.tsx` reads `process.env.VERCEL_URL` outside the data layer.**
   Accepted: it is the deployment's public hostname, read only in server code.

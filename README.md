@@ -17,6 +17,7 @@ with search. Each user sees and changes only their own notes.
 ## Features
 
 - Notes with a title and a body, in a collection or in none.
+- A word count below the note body that updates while you type.
 - Collections that you can create and rename.
 - Tags on notes. The tag filter shows only notes that have **every** selected
   tag.
@@ -36,7 +37,8 @@ You need Node.js and a Supabase project.
    ```
 
 2. Copy `.env.example` to a new file called `.env.local` and fill in the two
-   values:
+   Supabase values (`E2E_EMAIL` and `E2E_PASSWORD` are only for the tests; see
+   [Testing](#testing)):
 
    ```bash
    NEXT_PUBLIC_SUPABASE_URL=your-project-url

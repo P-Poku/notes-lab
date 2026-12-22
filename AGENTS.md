@@ -164,6 +164,10 @@ Conventions:
   notes that have any of them.
 - Search: covers the title and the body, updates while the user types, and
   respects the active tag filter.
+- Word count: shown below the note body and updates while the user types,
+  before saving. Words are separated by any whitespace; an empty body shows
+  "0 words" and one word shows "1 word". Covered by
+  `tests/word-count.spec.ts`.
 - Empty states: show a clear message for each of these cases:
   - the collection has no notes,
   - the search finds no results,
