@@ -1,0 +1,35 @@
+import { expect, test } from '@playwright/test';
+
+import { createNote, deleteNote, uniqueTitle } from './helpers';
+
+let noteId: number | undefined;
+
+// Delete the note even when the test fails, so runs leave no notes behind.
+test.afterEach(async ({ page }) => {
+  if (noteId !== undefined) await deleteNote(page, noteId);
+  noteId = undefined;
+});
+
+test('a signed-in user can create a note that is still there after a reload', async ({ page }) => {
+  const title = uniqueTitle('E2E persisted note');
+  const body = 'Written by the Playwright test.\nSecond line.';
+
+  noteId = await createNote(page, title, body);
+
+  await page.reload();
+
+  // The editor shows the saved title and body, loaded again from the database.
+  await expect(page.getByLabel('Title')).toHaveValue(title);
+  await expect(page.getByLabel('Body')).toHaveValue(body);
+  await expect(page.getByText('Unsaved changes')).toBeHidden();
+  // The sidebar lists it too.
+  await expect(
+    page.getByRole('navigation').getByRole('link', { name: title }),
+  ).toBeVisible();
+
+  // Deleting it works and it is gone after another reload.
+  await deleteNote(page, noteId);
+  noteId = undefined;
+  await page.reload();
+  await expect(page.getByRole('link', { name: title })).toHaveCount(0);
+});
