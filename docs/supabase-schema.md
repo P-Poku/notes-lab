@@ -262,3 +262,17 @@ order by tablename, cmd;
   set on Vercel.
 - **`app/layout.tsx` reads `process.env.VERCEL_URL` outside the data layer.**
   Accepted: it is the deployment's public hostname, read only in server code.
+- **Signed-in users can write `created_at` and `updated_at` on their own
+  rows.** The `insert` and `update` grants to `authenticated` cover whole
+  tables, and the `notes_set_updated_at` trigger only fires when `title` or
+  `body` changes, so a direct Data API call can backdate a note or reorder the
+  sidebar. Accepted: it only affects that user's own rows (data quality, not a
+  data leak). The fix is a migration with column-level grants, or a trigger
+  that always sets `updated_at`.
+- **Default privileges for new sequences in `public` were not tightened.**
+  The migrations revoke the default privileges for tables and functions, but
+  not for sequences. Accepted: the identity columns are `generated always`,
+  and sequences are not exposed through the Data API.
+- **The sidebar's notes carry an `updated_at` field it does not use**
+  (`NoteListItem` in `lib/db.ts`, passed from `app/notes/page.tsx`). Accepted:
+  it is the user's own timestamp, so nothing private reaches the browser.
