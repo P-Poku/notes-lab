@@ -23,8 +23,11 @@ export function NoteEditor({
   collections: Collection[];
   allTags: Tag[];
 }) {
+  // The textarea always uses \n for line breaks. Compare against the saved
+  // body with the same line endings (notes saved before the fix may hold \r\n).
+  const savedBody = (note.body ?? "").replace(/\r\n?/g, "\n");
   const [title, setTitle] = useState(note.title);
-  const [body, setBody] = useState(note.body ?? "");
+  const [body, setBody] = useState(savedBody);
 
   const [saveState, saveAction, saving] = useActionState<ActionState, FormData>(
     updateNoteAction,
@@ -35,7 +38,7 @@ export function NoteEditor({
     FormData
   >(deleteNoteAction, {});
 
-  const hasChanges = title.trim() !== note.title || body !== (note.body ?? "");
+  const hasChanges = title.trim() !== note.title || body !== savedBody;
   const error = saveState.error ?? deleteState.error;
 
   return (

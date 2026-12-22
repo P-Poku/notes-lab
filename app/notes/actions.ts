@@ -61,7 +61,9 @@ export async function updateNoteAction(
   if (id === null) return { error: "Invalid note id." };
 
   const title = String(formData.get("title") ?? "").trim();
-  const body = String(formData.get("body") ?? "");
+  // Browsers send a textarea's line breaks as \r\n; store them as \n, the way
+  // the editor holds them, so a saved note does not look changed afterwards.
+  const body = String(formData.get("body") ?? "").replace(/\r\n?/g, "\n");
 
   if (title.length === 0) return { error: "The title cannot be empty." };
   if (title.length > MAX_TITLE_LENGTH) {
