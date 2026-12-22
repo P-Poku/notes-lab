@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-import { addTag, createNote, deleteNote, uniqueTitle } from './helpers';
+import {
+  addTag,
+  createNote,
+  deleteNote,
+  uniqueTitle,
+  waitUntilInteractive,
+} from './helpers';
 
 // Fixed tag names, so repeated runs reuse the same two tags instead of leaving
 // a new pair behind each time (the app has no way to delete a tag).
@@ -18,14 +24,18 @@ test('a signed-in user can filter notes by tag, and several tags must all match'
   const alphaOnly = uniqueTitle('E2E tagged alpha');
   const untagged = uniqueTitle('E2E untagged');
 
-  noteIds.push(await createNote(page, both));
+  // Each id is recorded as soon as the note exists, so cleanup can delete it
+  // even if a later step fails.
+  const track = (id: number) => noteIds.push(id);
+
+  await createNote(page, both, '', track);
   await addTag(page, TAG_A);
   await addTag(page, TAG_B);
 
-  noteIds.push(await createNote(page, alphaOnly));
+  await createNote(page, alphaOnly, '', track);
   await addTag(page, TAG_A);
 
-  noteIds.push(await createNote(page, untagged));
+  await createNote(page, untagged, '', track);
 
   await page.goto('/notes');
   const filter = page.getByRole('region', { name: 'Filter by tags' });
@@ -35,9 +45,15 @@ test('a signed-in user can filter notes by tag, and several tags must all match'
   const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const chip = (name: string) =>
     filter.getByRole('button', { name: new RegExp(`^${escape(name)} \\d+$`) });
+  // The chips and Clear work through onClick handlers: click them only once
+  // React has hydrated them, or the click is lost.
+  const clickWhenReady = async (target: ReturnType<typeof chip>) => {
+    await waitUntilInteractive(target);
+    await target.click();
+  };
 
   // One tag: both notes with alpha, not the untagged one.
-  await chip(TAG_A).click();
+  await clickWhenReady(chip(TAG_A));
   await expect(chip(TAG_A)).toHaveAttribute('aria-pressed', 'true');
   await expect(page).toHaveURL(/[?&]tags=\d+/);
   await expect(results.getByRole('link', { name: both })).toBeVisible();
@@ -45,7 +61,7 @@ test('a signed-in user can filter notes by tag, and several tags must all match'
   await expect(results.getByRole('link', { name: untagged })).toHaveCount(0);
 
   // Two tags: only the note that has both (all selected tags, not any).
-  await chip(TAG_B).click();
+  await clickWhenReady(chip(TAG_B));
   await expect(chip(TAG_B)).toHaveAttribute('aria-pressed', 'true');
   await expect(page).toHaveURL(/[?&]tags=\d+(%2C|,)\d+/);
   await expect(results.getByRole('link', { name: both })).toBeVisible();
@@ -61,7 +77,8 @@ test('a signed-in user can filter notes by tag, and several tags must all match'
   await expect(results.getByRole('link', { name: alphaOnly })).toHaveCount(0);
 
   // Clearing the filter shows the full list again (grouped, not "Matching notes").
-  await filter.getByRole('button', { name: 'Clear' }).click();
+  // After the reload the page hydrates again, so wait before clicking.
+  await clickWhenReady(filter.getByRole('button', { name: 'Clear' }));
   await expect(results).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Collections and notes' })).toBeVisible();
 });

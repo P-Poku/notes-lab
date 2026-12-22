@@ -11,7 +11,9 @@ test.afterEach(async ({ page }) => {
 });
 
 test('the editor shows a word count below the body that updates while typing', async ({ page }) => {
-  noteId = await createNote(page, uniqueTitle('E2E word count'));
+  await createNote(page, uniqueTitle('E2E word count'), '', (id) => {
+    noteId = id;
+  });
 
   // Setup worked: the saved note is open with an empty body.
   const body = page.getByLabel('Body');

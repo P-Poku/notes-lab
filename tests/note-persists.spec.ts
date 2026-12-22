@@ -14,7 +14,9 @@ test('a signed-in user can create a note that is still there after a reload', as
   const title = uniqueTitle('E2E persisted note');
   const body = 'Written by the Playwright test.\nSecond line.';
 
-  noteId = await createNote(page, title, body);
+  const id = await createNote(page, title, body, (created) => {
+    noteId = created;
+  });
 
   await page.reload();
 
@@ -28,7 +30,7 @@ test('a signed-in user can create a note that is still there after a reload', as
   ).toBeVisible();
 
   // Deleting it works and it is gone after another reload.
-  await deleteNote(page, noteId);
+  await deleteNote(page, id);
   noteId = undefined;
   await page.reload();
   // Wait until the sidebar has loaded, so "no link" means the note is gone,
