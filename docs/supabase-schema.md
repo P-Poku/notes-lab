@@ -276,3 +276,8 @@ order by tablename, cmd;
 - **The sidebar's notes carry an `updated_at` field it does not use**
   (`NoteListItem` in `lib/db.ts`, passed from `app/notes/page.tsx`). Accepted:
   it is the user's own timestamp, so nothing private reaches the browser.
+- **The e2e test account uses a simple password.** Accepted: it holds only
+  test data, and its credentials (`E2E_EMAIL`, `E2E_PASSWORD`) are never used
+  in production or set on Vercel; they live only in `.env.local`. The account
+  is in the same Supabase project as the live app, so someone who guesses the
+  password can sign in there, but only sees that account's test notes.
