@@ -48,6 +48,13 @@ To use the app:
 - `tests/auth.setup.ts` signs in once and saves the session in
   `playwright/.auth/` (gitignored). Signed-out tests run in the `signed-out`
   project, without that session.
+- Keep the password out of test output. Playwright titles a `fill()` step
+  `Fill "<value>"` in the HTML report, and a failure snapshot records text
+  field values, so `tests/auth.setup.ts` sets the password with `evaluate()`
+  and empties the field if sign-in fails. The `setup` project has tracing off,
+  because a trace records every call's arguments.
+- After a failed run, delete `test-results/` and `playwright-report/`, since
+  they may still hold the password.
 - The tests delete the notes they create. The tags `e2e-filter-alpha` and
   `e2e-filter-beta` stay in the test account, because the app cannot delete
   tags; each run reuses them.

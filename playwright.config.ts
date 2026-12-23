@@ -38,7 +38,8 @@ export default defineConfig({
 
   projects: [
     // Signs in once with E2E_EMAIL / E2E_PASSWORD and saves the session.
-    { name: 'setup', testMatch: /auth\.setup\.ts/ },
+    // No trace here: a trace records every call's arguments, the password too.
+    { name: 'setup', testMatch: /auth\.setup\.ts/, use: { trace: 'off' } },
     // Tests for visitors without a session: no sign-in needed.
     {
       name: 'signed-out',
